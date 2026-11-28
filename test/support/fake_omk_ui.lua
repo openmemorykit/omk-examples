@@ -1,6 +1,10 @@
 -- Recording stand-in for the OmkUi SDK table (lib/client.lua of omk_ui).
 -- Same functions and vocabularies as the real SDK; the vocabulary values are
--- copied from the kit fixture vocabularies.json.
+-- copied from the kit fixture vocabularies.json (fake_omk_ui_spec.lua compares
+-- them to the fixture). Every call is checked like the kit would check it, as
+-- far as contract_check.lua goes, and an invalid call raises an error.
+local contract_check = require('test.support.contract_check')
+
 local fake_omk_ui = {}
 
 local vocabularies = {
@@ -133,6 +137,8 @@ local vocabularies = {
   },
 }
 
+fake_omk_ui.vocabularies = vocabularies
+
 local function copy_table(source_table)
   local copy = {}
   for key, value in pairs(source_table) do copy[key] = value end
@@ -151,6 +157,8 @@ function fake_omk_ui.new(world)
   local OmkUi = {}
   for name, values in pairs(vocabularies) do OmkUi[name] = copy_table(values) end
 
+  local check = contract_check.new(vocabularies)
+
   local control = {
     calls = {},
     confirm_answer = false,
@@ -168,24 +176,39 @@ function fake_omk_ui.new(world)
 
   function OmkUi.version() return control.version_answer end
 
+  local panel_handler_names = { 'onSelect', 'onChange', 'onSubmit', 'onClose' }
+
+  local function check_panel_call(call_name, panel, expected_kind, handlers)
+    check.panel(call_name .. ' panel', panel, expected_kind)
+    check.handlers(call_name .. ' handlers', handlers, panel_handler_names)
+  end
+
   function OmkUi.openMenu(panel, handlers)
+    check_panel_call('openMenu', panel, vocabularies.PanelKind.Menu, handlers)
     control.handlers_by_panel_id[panel.id] = handlers
     return record('openMenu', panel, handlers)
   end
 
   function OmkUi.pushMenu(panel, parent_id, handlers)
+    check_panel_call('pushMenu', panel, vocabularies.PanelKind.Menu, handlers)
+    check.identifier('pushMenu parentId', parent_id)
     control.handlers_by_panel_id[panel.id] = handlers
     return record('pushMenu', panel, parent_id, handlers)
   end
 
   function OmkUi.openForm(panel, handlers)
+    check_panel_call('openForm', panel, vocabularies.PanelKind.Form, handlers)
     control.handlers_by_panel_id[panel.id] = handlers
     return record('openForm', panel, handlers)
   end
 
-  function OmkUi.updatePanel(panel) return record('updatePanel', panel) end
+  function OmkUi.updatePanel(panel)
+    check.panel('updatePanel panel', panel)
+    return record('updatePanel', panel)
+  end
 
   function OmkUi.closePanel(panel_id)
+    check.identifier('closePanel panelId', panel_id)
     control.handlers_by_panel_id[panel_id] = nil
     return record('closePanel', panel_id)
   end
@@ -194,28 +217,38 @@ function fake_omk_ui.new(world)
     if not coroutine.isyieldable() then
       error('OmkUi.confirm must run inside a thread (CreateThread)')
     end
+    check.confirm('confirm request', request)
     record('confirm', request)
     return control.confirm_answer
   end
 
-  function OmkUi.notify(notification) return record('notify', notification) end
+  function OmkUi.notify(notification)
+    check.notification('notify notification', notification)
+    return record('notify', notification)
+  end
 
   function OmkUi.addRadialEntry(entry, on_select)
+    check.radial_entry('addRadialEntry entry', entry)
+    check.callback('addRadialEntry onSelect', on_select)
     control.select_handler_by_radial_id[entry.id] = on_select
     return record('addRadialEntry', entry, on_select)
   end
 
   function OmkUi.removeRadialEntry(entry_id)
+    check.identifier('removeRadialEntry entryId', entry_id)
     control.select_handler_by_radial_id[entry_id] = nil
     return record('removeRadialEntry', entry_id)
   end
 
   function OmkUi.showPrompt(prompt, on_complete)
+    check.prompt('showPrompt prompt', prompt)
+    check.callback('showPrompt onComplete', on_complete)
     control.complete_handler_by_prompt_id[prompt.id] = on_complete
     return record('showPrompt', prompt, on_complete)
   end
 
   function OmkUi.hidePrompt(prompt_id)
+    check.identifier('hidePrompt promptId', prompt_id)
     control.complete_handler_by_prompt_id[prompt_id] = nil
     return record('hidePrompt', prompt_id)
   end

@@ -7,6 +7,12 @@ worktree=$(cd "$(dirname "$0")/.." && pwd)
 repository=$(dirname "$(cd "$worktree" && git rev-parse --path-format=absolute --git-common-dir)")
 image=omk-examples-lua-test
 
+fixtures=node_modules/@openmemorykit/ui/fixtures/vocabularies.json
+if [ ! -f "$worktree/$fixtures" ]; then
+  echo "tools/test-lua.sh: $fixtures is missing: run npm ci first (the kit ships the fixtures the fake OmkUi is compared to)." >&2
+  exit 1
+fi
+
 docker build -q -t "$image" -f "$worktree/tools/lua-test.Dockerfile" "$worktree/tools" > /dev/null
 
 # A linked worktree keeps its git data in the main repository: mount both at
@@ -20,4 +26,4 @@ run_in_image() {
 }
 
 run_in_image sh -c 'find omk_example_lua -name "*.lua" -print0 | xargs -0 -r -n1 luac5.4 -p'
-run_in_image busted --lpath='./?.lua' --pattern=_spec test/omk_example_lua
+run_in_image busted --lpath='./?.lua' --pattern=_spec test/omk_example_lua test/support
