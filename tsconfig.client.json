@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "types": ["@citizenfx/client"] },
+  "include": ["src/omk_example_ts/client", "src/omk_example_ts/shared"]
+}
