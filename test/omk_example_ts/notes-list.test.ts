@@ -1,5 +1,6 @@
-import { NotificationTone, type MenuPanel } from '@openmemorykit/ui/contract'
+import { ItemKind, NotificationTone, type MenuPanel } from '@openmemorykit/ui/contract'
 import { describe, expect, it, vi, type Mock } from 'vitest'
+import type { NotesFormHandlers } from '../../src/omk_example_ts/client/notes-form'
 import { createNotesList } from '../../src/omk_example_ts/client/notes-list'
 import { NOTES_PER_PAGE, NotesId } from '../../src/omk_example_ts/shared/notes-shared'
 import { createFakeNotesServerLink, notesNamed } from '../support/fake-notes-server-link'
@@ -12,11 +13,13 @@ const OPEN_MENU = 'openMenu'
 const UPDATE_PANEL = 'updatePanel'
 const PREVIOUS_PAGE = 'previous-page'
 
+type NotesFormOpen = (handlers: NotesFormHandlers) => void
+
 function setup(notes = notesNamed(2)): {
   ui: ReturnType<typeof createFakeUiClient>
   link: ReturnType<typeof createFakeNotesServerLink>
   prompt: { isShown: Mock<() => boolean>; setShown: Mock }
-  form: { open: Mock }
+  form: { open: Mock<NotesFormOpen> }
   detail: { open: Mock }
   list: ReturnType<typeof createNotesList>
 } {
@@ -24,7 +27,7 @@ function setup(notes = notesNamed(2)): {
   const link = createFakeNotesServerLink()
   link.listNotes.mockResolvedValue({ notes })
   const prompt = { isShown: vi.fn(() => false), setShown: vi.fn() }
-  const form = { open: vi.fn() }
+  const form = { open: vi.fn<NotesFormOpen>() }
   const detail = { open: vi.fn() }
   return { ui, link, prompt, form, detail, list: createNotesList({ ui, link, prompt, form, detail }) }
 }
@@ -40,9 +43,9 @@ describe('notes list', () => {
     const { ui, list } = setup()
     await list.open()
     const panel = shownPanel(ui)
-    expect(panel).toMatchObject({ id: NotesId.List, title: 'Notes', subtitle: '2 notes, page 1 of 1' })
+    expect(panel).toMatchObject({ id: NotesId.List, title: 'Notes', subtitle: 'Page 1 of 1, 2 notes' })
     expect(panel.items).toContainEqual({ id: 'note.1', kind: 'link', label: 'Note 1', value: '#1' })
-    expect(itemIds(panel)).toEqual([ADD, PROMPT_TOGGLE, 'note.1', 'note.2'])
+    expect(itemIds(panel)).toEqual([PROMPT_TOGGLE, ADD, 'note.1', 'note.2'])
   })
 
   it('notifies and opens nothing when the server does not answer', async () => {
@@ -53,15 +56,34 @@ describe('notes list', () => {
     expect(ui.callsNamed('notify')[0]?.args[0]).toEqual({ version: 1, tone: NotificationTone.Error, title: 'Server did not answer' })
   })
 
-  it('opens the add form, whose result refreshes the list', async () => {
+  it('opens the add form, whose result is remembered for when the list comes back', async () => {
     const { ui, form, list } = setup()
     await list.open()
     ui.select(NotesId.List, ADD)
     expect(form.open).toHaveBeenCalledTimes(1)
-    const onAdded = form.open.mock.calls[0]?.[0] as (notes: unknown) => void
+    const { onAdded, onClosed } = form.open.mock.calls[0]?.[0] as NotesFormHandlers
     onAdded(notesNamed(3))
+    expect(ui.callsNamed('updatePanel')).toHaveLength(0)
+    onClosed()
+    expect(ui.callsNamed(OPEN_MENU)).toHaveLength(2)
     expect(itemIds(shownPanel(ui))).toContain('note.3')
-    expect(ui.callsNamed('updatePanel')).toHaveLength(1)
+  })
+
+  it('opens the list again with the handlers of the first opening', async () => {
+    const { ui, list } = setup()
+    await list.open()
+    list.reopen()
+    expect(ui.callsNamed(OPEN_MENU)[1]?.args[0]).toEqual(ui.callsNamed(OPEN_MENU)[0]?.args[0])
+    expect(Object.keys(ui.callsNamed(OPEN_MENU)[1]?.args[1] as object).sort()).toEqual(['onChange', 'onSelect'])
+  })
+
+  it('remembers new notes without calling the kit', async () => {
+    const { ui, list } = setup()
+    await list.open()
+    list.remember(notesNamed(5))
+    expect(ui.calls.filter((call) => call.name !== OPEN_MENU)).toHaveLength(0)
+    list.reopen()
+    expect(itemIds(shownPanel(ui))).toContain('note.5')
   })
 
   it('opens the detail of the chosen note, whose result refreshes the list', async () => {
@@ -71,7 +93,7 @@ describe('notes list', () => {
     expect(detail.open).toHaveBeenCalledWith({ id: 2, title: 'Note 2' }, expect.any(Function))
     const onNotesChanged = detail.open.mock.calls[0]?.[1] as (notes: unknown) => void
     onNotesChanged(notesNamed(1))
-    expect(itemIds(shownPanel(ui))).toEqual([ADD, PROMPT_TOGGLE, 'note.1'])
+    expect(itemIds(shownPanel(ui))).toEqual([PROMPT_TOGGLE, ADD, 'note.1'])
   })
 
   it('ignores an item that is no longer on the page', async () => {
@@ -101,23 +123,33 @@ describe('notes list', () => {
 })
 
 describe('notes list: pages', () => {
-  it('shows ten notes and a next page action when there are eleven notes', async () => {
+  it('shows ten notes and a next page link when there are eleven notes', async () => {
     const { ui, list } = setup(notesNamed(NOTES_PER_PAGE + 1))
     await list.open()
     const panel = shownPanel(ui)
-    expect(panel.subtitle).toBe('11 notes, page 1 of 2')
-    expect(itemIds(panel)).toEqual([ADD, PROMPT_TOGGLE, ...notesNamed(NOTES_PER_PAGE).map((note) => `note.${note.id}`), NEXT_PAGE])
+    expect(panel.subtitle).toBe('Page 1 of 2, 11 notes')
+    expect(itemIds(panel)).toEqual([PROMPT_TOGGLE, ADD, ...notesNamed(NOTES_PER_PAGE).map((note) => `note.${note.id}`), NEXT_PAGE])
+    expect(panel.items.at(-1)).toEqual({ id: NEXT_PAGE, kind: ItemKind.Link, label: 'Next page', value: '2/2' })
   })
 
-  it('goes to the second page and back with updatePanel', async () => {
+  it('goes to the second page and back with updatePanel, the previous page link first', async () => {
     const { ui, list } = setup(notesNamed(NOTES_PER_PAGE + 1))
     await list.open()
     ui.select(NotesId.List, NEXT_PAGE)
     expect(ui.callsNamed('updatePanel')).toHaveLength(1)
-    expect(itemIds(shownPanel(ui))).toEqual([ADD, PROMPT_TOGGLE, 'note.11', PREVIOUS_PAGE])
-    expect(shownPanel(ui).subtitle).toBe('11 notes, page 2 of 2')
+    expect(itemIds(shownPanel(ui))).toEqual([PROMPT_TOGGLE, ADD, PREVIOUS_PAGE, 'note.11'])
+    expect(shownPanel(ui).items[2]).toEqual({ id: PREVIOUS_PAGE, kind: ItemKind.Link, label: 'Previous page', value: '1/2' })
+    expect(shownPanel(ui).subtitle).toBe('Page 2 of 2, 11 notes')
     ui.select(NotesId.List, PREVIOUS_PAGE)
     expect(itemIds(shownPanel(ui))).toContain('note.1')
+    expect(shownPanel(ui).subtitle).toBe('Page 1 of 2, 11 notes')
+  })
+
+  it('shows one empty page when there is no note', async () => {
+    const { ui, list } = setup([])
+    await list.open()
+    expect(itemIds(shownPanel(ui))).toEqual([PROMPT_TOGGLE, ADD])
+    expect(shownPanel(ui).subtitle).toBe('Page 1 of 1, 0 notes')
   })
 
   it('starts at the first page each time it opens', async () => {
@@ -133,7 +165,7 @@ describe('notes list: pages', () => {
     await list.open()
     ui.select(NotesId.List, NEXT_PAGE)
     list.refresh(notesNamed(NOTES_PER_PAGE))
-    expect(shownPanel(ui).subtitle).toBe('10 notes, page 1 of 1')
+    expect(shownPanel(ui).subtitle).toBe('Page 1 of 1, 10 notes')
     expect(itemIds(shownPanel(ui))).not.toContain(NEXT_PAGE)
   })
 })

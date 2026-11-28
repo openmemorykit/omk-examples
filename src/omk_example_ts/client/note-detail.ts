@@ -17,8 +17,7 @@ export interface NoteDetail {
   open(note: Note, onNotesChanged: (notes: readonly Note[]) => void): void
 }
 
-const DetailItemId = { Number: 'number', Length: 'length', Delete: 'delete' } as const
-const DELETE_CONFIRM_ID = 'notes.delete'
+const DetailItemId = { Delete: 'delete' } as const
 
 function detailPanel(note: Note): MenuPanel {
   return {
@@ -26,21 +25,16 @@ function detailPanel(note: Note): MenuPanel {
     kind: PanelKind.Menu,
     id: NotesId.Detail,
     title: note.title,
-    subtitle: 'Note',
-    items: [
-      { id: DetailItemId.Number, kind: ItemKind.Info, label: 'Number', value: `#${note.id}` },
-      { id: DetailItemId.Length, kind: ItemKind.Info, label: 'Length', value: `${note.title.length} characters` },
-      { id: DetailItemId.Delete, kind: ItemKind.Action, label: 'Delete', icon: IconName.Trash, variant: ActionVariant.Danger },
-    ],
+    items: [{ id: DetailItemId.Delete, kind: ItemKind.Action, label: 'Delete', icon: IconName.Trash, variant: ActionVariant.Danger }],
   }
 }
 
 function deleteConfirmation(note: Note): ConfirmRequest {
   return {
     version: ContractVersion.V1,
-    id: DELETE_CONFIRM_ID,
+    id: NotesId.DeleteConfirmation,
     title: 'Delete this note?',
-    text: note.title,
+    text: `Delete "${note.title}"? This cannot be undone.`,
     confirmLabel: 'Delete',
     cancelLabel: 'Keep',
     danger: true,
@@ -53,7 +47,10 @@ export function createNoteDetail(ui: UiClient, link: NotesServerLink): NoteDetai
       async function deleteAfterConfirmation(): Promise<void> {
         if (!(await ui.confirm(deleteConfirmation(note)))) return
         const result = await link.deleteNote(note.id)
-        if (result === undefined) return notifyServerDidNotAnswer(ui)
+        if (result === undefined) {
+          notifyServerDidNotAnswer(ui)
+          return
+        }
         ui.closePanel(NotesId.Detail)
         onNotesChanged(result.notes)
         if (result.deleted) notifyTitle(ui, NotificationTone.Success, 'Note deleted')

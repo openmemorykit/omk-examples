@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "lib": ["ES2022", "DOM"] },
+  "compilerOptions": { "lib": ["ES2022", "DOM"], "types": ["@citizenfx/server"] },
   "include": ["test"],
   "exclude": ["test/omk_example_lua"]
 }
