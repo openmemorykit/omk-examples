@@ -63,9 +63,25 @@ describe('notes server link', () => {
     await expect(pending).resolves.toEqual({ notes: NOTES })
   })
 
-  it.each([undefined, 'text', { notes: 'none' }, { notes: [{ id: '1', title: 'x' }] }, { notes: [{ id: 1 }] }])('ignores a reply with the wrong shape (%j)', async (result) => {
+  it.each([undefined, 'text', { notes: 'none' }, { notes: [{ id: '1', title: 'x' }] }, { notes: [{ id: 1 }] }, { notes: [{ id: 1.5, title: 'x' }] }])('ignores a reply with the wrong shape (%j)', async (result) => {
     const transport = createFakeServerTransport()
     const pending = createNotesServerLink(transport).listNotes()
+    transport.reply(1, result)
+    vi.advanceTimersByTime(REPLY_TIMEOUT_MS)
+    await expect(pending).resolves.toBeUndefined()
+  })
+
+  it.each([{ notes: [] }, { outcome: 'maybe', notes: [] }, { outcome: FormOutcome.Accepted }])('ignores an add reply with the wrong shape (%j)', async (result) => {
+    const transport = createFakeServerTransport()
+    const pending = createNotesServerLink(transport).addNote('First note')
+    transport.reply(1, result)
+    vi.advanceTimersByTime(REPLY_TIMEOUT_MS)
+    await expect(pending).resolves.toBeUndefined()
+  })
+
+  it.each([{ notes: [] }, { deleted: 'yes', notes: [] }, { deleted: true }])('ignores a delete reply with the wrong shape (%j)', async (result) => {
+    const transport = createFakeServerTransport()
+    const pending = createNotesServerLink(transport).deleteNote(1)
     transport.reply(1, result)
     vi.advanceTimersByTime(REPLY_TIMEOUT_MS)
     await expect(pending).resolves.toBeUndefined()

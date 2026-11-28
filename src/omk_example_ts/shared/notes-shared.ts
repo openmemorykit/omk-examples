@@ -8,6 +8,7 @@ export const NotesId = {
   Add: 'notes.add',
   Detail: 'notes.detail',
   Prompt: 'notes.prompt',
+  DeleteConfirmation: 'notes.delete',
 } as const
 
 export const NotesEvent = {

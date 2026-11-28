@@ -18,6 +18,8 @@ import type { NotesServerLink } from './notes-server-link'
 
 export interface NotesList {
   open(): Promise<void>
+  reopen(): void
+  remember(notes: readonly Note[]): void
   refresh(notes: readonly Note[]): void
 }
 
@@ -29,23 +31,32 @@ export interface NotesListParts {
   readonly detail: NoteDetail
 }
 
-const ListItemId = { Add: 'add', PromptToggle: 'prompt', PreviousPage: 'previous-page', NextPage: 'next-page' } as const
+const ListItemId = { PromptToggle: 'prompt', Add: 'add', PreviousPage: 'previous-page', NextPage: 'next-page' } as const
 
 interface ListView {
   readonly notes: readonly Note[]
   readonly page: number
 }
 
+const FIRST_PAGE = 1
+
 const noteItemId = (note: Note): string => `note.${note.id}`
 const pageCountOf = (view: ListView): number => Math.max(1, Math.ceil(view.notes.length / NOTES_PER_PAGE))
-const notesOnPage = ({ notes, page }: ListView): readonly Note[] => notes.slice(page * NOTES_PER_PAGE, (page + 1) * NOTES_PER_PAGE)
+const notesOnPage = ({ notes, page }: ListView): readonly Note[] => notes.slice((page - 1) * NOTES_PER_PAGE, page * NOTES_PER_PAGE)
 const noteItem = (note: Note): Item => ({ id: noteItemId(note), kind: ItemKind.Link, label: note.title, value: `#${note.id}` })
-const pageButton = (id: string, label: string): Item => ({ id, kind: ItemKind.Action, label, variant: ActionVariant.Secondary })
+const pageLink = (id: string, label: string, targetPage: number, pageCount: number): Item => ({
+  id,
+  kind: ItemKind.Link,
+  label,
+  value: `${targetPage}/${pageCount}`,
+})
 
-function pageButtons(view: ListView): Item[] {
-  const previous = view.page > 0 ? [pageButton(ListItemId.PreviousPage, 'Previous page')] : []
-  const next = view.page < pageCountOf(view) - 1 ? [pageButton(ListItemId.NextPage, 'Next page')] : []
-  return [...previous, ...next]
+function previousPageLinks(view: ListView): Item[] {
+  return view.page > FIRST_PAGE ? [pageLink(ListItemId.PreviousPage, 'Previous page', view.page - 1, pageCountOf(view))] : []
+}
+
+function nextPageLinks(view: ListView): Item[] {
+  return view.page < pageCountOf(view) ? [pageLink(ListItemId.NextPage, 'Next page', view.page + 1, pageCountOf(view))] : []
 }
 
 function listPanel(view: ListView, promptShown: boolean): MenuPanel {
@@ -54,47 +65,65 @@ function listPanel(view: ListView, promptShown: boolean): MenuPanel {
     kind: PanelKind.Menu,
     id: NotesId.List,
     title: 'Notes',
-    subtitle: `${view.notes.length} notes, page ${view.page + 1} of ${pageCountOf(view)}`,
+    subtitle: `Page ${view.page} of ${pageCountOf(view)}, ${view.notes.length} notes`,
     items: [
-      { id: ListItemId.Add, kind: ItemKind.Action, label: 'Add a note', icon: IconName.Plus, variant: ActionVariant.Primary },
       { id: ListItemId.PromptToggle, kind: ItemKind.Toggle, label: 'Show prompt', value: promptShown },
+      { id: ListItemId.Add, kind: ItemKind.Action, label: 'Add a note', icon: IconName.Plus, variant: ActionVariant.Primary },
+      ...previousPageLinks(view),
       ...notesOnPage(view).map(noteItem),
-      ...pageButtons(view),
+      ...nextPageLinks(view),
     ],
   }
 }
 
-export function createNotesList({ ui, link, prompt, form, detail }: NotesListParts): NotesList {
-  let view: ListView = { notes: [], page: 0 }
+function changeItem(prompt: NotesPrompt, itemId: string, value: FieldValue): void {
+  if (itemId === ListItemId.PromptToggle && typeof value === 'boolean') prompt.setShown(value)
+}
 
-  function show(nextView: ListView): void {
-    view = nextView
-    ui.updatePanel(listPanel(view, prompt.isShown()))
+export function createNotesList({ ui, link, prompt, form, detail }: NotesListParts): NotesList {
+  let view: ListView = { notes: [], page: FIRST_PAGE }
+  const panelNow = (): MenuPanel => listPanel(view, prompt.isShown())
+
+  function remember(notes: readonly Note[]): void {
+    view = { notes, page: Math.min(view.page, pageCountOf({ notes, page: view.page })) }
+  }
+
+  function reopen(): void {
+    ui.openMenu(panelNow(), { onSelect: select, onChange: (itemId, value) => changeItem(prompt, itemId, value) })
   }
 
   function refresh(notes: readonly Note[]): void {
-    const lastPage = pageCountOf({ notes, page: view.page }) - 1
-    show({ notes, page: Math.min(view.page, lastPage) })
+    remember(notes)
+    ui.updatePanel(panelNow())
+  }
+
+  function goToPage(page: number): void {
+    view = { ...view, page }
+    ui.updatePanel(panelNow())
   }
 
   function select(itemId: string): void {
-    if (itemId === ListItemId.Add) return form.open(refresh)
-    if (itemId === ListItemId.PreviousPage) return show({ ...view, page: view.page - 1 })
-    if (itemId === ListItemId.NextPage) return show({ ...view, page: view.page + 1 })
-    const chosen = notesOnPage(view).find((note) => noteItemId(note) === itemId)
-    if (chosen !== undefined) detail.open(chosen, refresh)
-  }
-
-  function change(itemId: string, value: FieldValue): void {
-    if (itemId === ListItemId.PromptToggle && typeof value === 'boolean') prompt.setShown(value)
+    if (itemId === ListItemId.Add) {
+      form.open({ onAdded: remember, onClosed: reopen })
+    } else if (itemId === ListItemId.PreviousPage) {
+      goToPage(view.page - 1)
+    } else if (itemId === ListItemId.NextPage) {
+      goToPage(view.page + 1)
+    } else {
+      const chosen = notesOnPage(view).find((note) => noteItemId(note) === itemId)
+      if (chosen !== undefined) detail.open(chosen, refresh)
+    }
   }
 
   async function open(): Promise<void> {
     const result = await link.listNotes()
-    if (result === undefined) return notifyServerDidNotAnswer(ui)
-    view = { notes: result.notes, page: 0 }
-    ui.openMenu(listPanel(view, prompt.isShown()), { onSelect: select, onChange: change })
+    if (result === undefined) {
+      notifyServerDidNotAnswer(ui)
+      return
+    }
+    view = { notes: result.notes, page: FIRST_PAGE }
+    reopen()
   }
 
-  return { open, refresh }
+  return { open, reopen, remember, refresh }
 }

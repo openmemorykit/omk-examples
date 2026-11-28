@@ -26,7 +26,7 @@ function isRecord(candidate: unknown): candidate is Readonly<Record<string, unkn
 }
 
 function isNote(candidate: unknown): candidate is Note {
-  return isRecord(candidate) && typeof candidate['id'] === 'number' && typeof candidate['title'] === 'string'
+  return isRecord(candidate) && Number.isInteger(candidate['id']) && typeof candidate['title'] === 'string'
 }
 
 type ReplyWithNotes = Readonly<Record<string, unknown>> & { readonly notes: readonly Note[] }
