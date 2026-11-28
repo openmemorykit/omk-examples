@@ -13,4 +13,6 @@ local function add_notes_radial_entry(open_list)
   OmkUi.addRadialEntry(notes_entry, function() open_list() end)
 end
 
-NotesExample.notes_radial = { add_notes_radial_entry = add_notes_radial_entry }
+NotesExample.notes_radial = {
+  add_notes_radial_entry = add_notes_radial_entry,
+}

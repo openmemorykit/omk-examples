@@ -59,4 +59,6 @@ local function open(note, on_notes_changed)
   })
 end
 
-NotesExample.note_detail = { open = open }
+NotesExample.note_detail = {
+  open = open,
+}

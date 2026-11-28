@@ -60,4 +60,6 @@ local function open(handlers)
   })
 end
 
-NotesExample.notes_form = { open = open }
+NotesExample.notes_form = {
+  open = open,
+}
