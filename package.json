@@ -1,0 +1,36 @@
+{
+  "name": "omk-examples",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "npm@11.21.3",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/openmemorykit/omk-examples.git"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "node tools/typecheck.mjs",
+    "test": "vitest run --coverage",
+    "build": "node tools/build.mjs",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && node tools/bundle-guard.mjs omk_example_ts/dist && node tools/version.mjs",
+    "bundle-guard": "node tools/bundle-guard.mjs omk_example_ts/dist",
+    "release": "npm run check && node tools/release.mjs",
+    "export-build": "node tools/export-build.mjs"
+  },
+  "dependencies": {
+    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.3.0"
+  },
+  "devDependencies": {
+    "@citizenfx/client": "2.0.38781-1",
+    "@citizenfx/server": "2.0.38781-1",
+    "@eslint/js": "10.0.1",
+    "@vitest/coverage-v8": "5.1.1",
+    "esbuild": "0.28.2",
+    "eslint": "10.15.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.73.0",
+    "vitest": "5.1.1"
+  }
+}
