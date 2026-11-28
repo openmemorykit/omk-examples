@@ -3,6 +3,10 @@
 -- copied from the kit fixture vocabularies.json (fake_omk_ui_spec.lua compares
 -- them to the fixture). Every call is checked like the kit would check it, as
 -- far as contract_check.lua goes, and an invalid call raises an error.
+-- Gaps with the real SDK that are kept on purpose: an invalid call raises here
+-- (the real SDK prints the kit's refusal and returns it), confirm answers at
+-- once with control.confirm_answer, and closePanel drops the handlers at once
+-- (the real SDK waits for the kit's PanelClosed).
 local contract_check = require('test.support.contract_check')
 
 local fake_omk_ui = {}
@@ -287,6 +291,7 @@ function fake_omk_ui.new(world)
 
   function control.close(panel_id, reason)
     local handler = panel_handler(panel_id, 'onClose')
+    control.handlers_by_panel_id[panel_id] = nil
     world.CreateThread(function() handler(reason) end)
   end
 
@@ -307,6 +312,7 @@ function fake_omk_ui.new(world)
   function control.complete_prompt(prompt_id)
     local handler = control.complete_handler_by_prompt_id[prompt_id]
     if not handler then error(missing_handler_message('prompt', prompt_id, 'onComplete'), 2) end
+    control.complete_handler_by_prompt_id[prompt_id] = nil
     world.CreateThread(function() handler() end)
   end
 

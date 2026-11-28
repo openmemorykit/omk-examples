@@ -19,6 +19,43 @@ describe('the fake OmkUi', function()
     assert.same(fixture, fake_omk_ui.vocabularies)
   end)
 
+  describe('forgets handlers like the real SDK', function()
+    local world, OmkUi, control
+
+    before_each(function()
+      world = fivem_fake.new_world()
+      OmkUi, control = fake_omk_ui.new(world)
+    end)
+
+    it('runs the handler of a prompt for one completion only', function()
+      local completions = 0
+      OmkUi.showPrompt({ version = OmkUi.ContractVersion.V1, id = 'notes.prompt', label = 'Hold', mode = OmkUi.PromptMode.Hold }, function()
+        completions = completions + 1
+      end)
+
+      control.complete_prompt('notes.prompt')
+      world.run_threads()
+
+      assert.equal(1, completions)
+      assert.has_error(function() control.complete_prompt('notes.prompt') end)
+    end)
+
+    it('drops the handlers of a panel the kit closed', function()
+      OmkUi.openMenu({
+        version = OmkUi.ContractVersion.V1,
+        kind = OmkUi.PanelKind.Menu,
+        id = 'notes.list',
+        title = 'Notes',
+        items = { { kind = OmkUi.ItemKind.Action, id = 'add', label = 'Add' } },
+      }, { onSelect = function() end, onClose = function() end })
+
+      control.close('notes.list', OmkUi.CloseReason.Back)
+      world.run_threads()
+
+      assert.has_error(function() control.select('notes.list', 'add') end)
+    end)
+  end)
+
   describe('refuses what the kit would refuse', function()
     local OmkUi, V
 

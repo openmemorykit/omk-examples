@@ -129,6 +129,7 @@ export function createFakeUiClient(): FakeUiClient {
     completePrompt(promptId) {
       const onComplete = prompts.get(promptId)
       if (onComplete === undefined) throw new Error(`no prompt ${promptId}`)
+      prompts.delete(promptId)
       onComplete()
     },
   }
