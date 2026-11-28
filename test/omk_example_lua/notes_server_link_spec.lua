@@ -97,6 +97,61 @@ describe('notes_server_link', function()
     assert.is_nil(box.result)
   end)
 
+  describe('ignores a reply with the wrong shape, and the delay decides', function()
+    local function ignored(call, bad_reply)
+      local box = start(call)
+      world.receive_network_event(0, events.reply, 1, bad_reply)
+      world.run_threads()
+      assert.is_nil(box.result)
+      world.advance_clock(limits.reply_timeout_ms)
+      assert.is_nil(box.result)
+      assert.equal(0, #control.calls_named('notify'))
+    end
+
+    local bad_lists = {
+      {},
+      { notes = 3 },
+      { notes = { 'x' } },
+      { notes = { { id = 1 } } },
+      { notes = { { id = '1', title = 'x' } } },
+      { notes = { { id = 1.5, title = 'x' } } },
+      { notes = { { id = 1, title = 4 } } },
+      { notes = { name = { id = 1, title = 'x' } } },
+    }
+    for position, bad_reply in ipairs(bad_lists) do
+      it('listNotes, reply ' .. position, function()
+        ignored(function() return link.list_notes() end, bad_reply)
+      end)
+    end
+
+    it('addNote with an outcome outside FormOutcome', function()
+      ignored(function() return link.add_note('Buy bread') end, { outcome = 'maybe', notes = {} })
+    end)
+
+    it('addNote without an outcome', function()
+      ignored(function() return link.add_note('Buy bread') end, { notes = {} })
+    end)
+
+    it('deleteNote with a deleted that is not a boolean', function()
+      ignored(function() return link.delete_note(1) end, { deleted = 'yes', notes = {} })
+    end)
+
+    it('deleteNote without deleted', function()
+      ignored(function() return link.delete_note(1) end, { notes = {} })
+    end)
+  end)
+
+  it('accepts the replies of the right shape for each request', function()
+    local added = start(function() return link.add_note('Buy bread') end)
+    helpers.reply_to_last_request(world, shared, { outcome = OmkUi.FormOutcome.Accepted, notes = {} })
+    local deleted = start(function() return link.delete_note(1) end)
+    helpers.reply_to_last_request(world, shared, { deleted = false, notes = {} })
+    world.run_threads()
+
+    assert.equal(OmkUi.FormOutcome.Accepted, added.result.outcome)
+    assert.is_false(deleted.result.deleted)
+  end)
+
   it('uses a reply only once', function()
     local box = start(function() return link.list_notes() end)
 
@@ -119,53 +174,29 @@ describe('notes_server_link', function()
       assert.is_nil(box.result)
     end)
 
-    it('answers addNote with a rejected form result and a message', function()
-      local box = start(function() return link.add_note('Buy bread') end)
+    it('answers nil to every kind of request and notifies nothing itself', function()
+      local calls = {
+        function() return link.add_note('Buy bread') end,
+        function() return link.list_notes() end,
+        function() return link.delete_note(1) end,
+      }
+      local boxes = {}
+      for position, call in ipairs(calls) do boxes[position] = start(call) end
 
       wait_for_the_delay()
 
-      assert.equal(OmkUi.FormOutcome.Rejected, box.result.outcome)
-      assert.equal('Server did not answer', box.result.message)
-    end)
-
-    it('answers listNotes with an empty list and notifies', function()
-      local box = start(function() return link.list_notes() end)
-
-      wait_for_the_delay()
-
-      assert.same({}, box.result.notes)
-      local notification = control.last_call('notify').arguments[1]
-      assert.equal(OmkUi.NotificationTone.Error, notification.tone)
-      assert.equal('Server did not answer', notification.title)
-    end)
-
-    it('answers deleteNote with nothing deleted and notifies', function()
-      local box = start(function() return link.delete_note(1) end)
-
-      wait_for_the_delay()
-
-      assert.is_false(box.result.deleted)
-      assert.equal(1, #control.calls_named('notify'))
-    end)
-
-    it('flags the timed out result so a screen can skip its own message', function()
-      local box = start(function() return link.delete_note(1) end)
-
-      wait_for_the_delay()
-
-      assert.is_true(box.result.timed_out)
+      for _, box in ipairs(boxes) do assert.is_nil(box.result) end
+      assert.equal(0, #control.calls_named('notify'))
     end)
 
     it('ignores the answer that arrives afterwards', function()
       local box = start(function() return link.list_notes() end)
       wait_for_the_delay()
-      local result_at_timeout = box.result
 
       world.receive_network_event(0, shared.event_names.reply, 1, { notes = { { id = 1, title = 'Late' } } })
       world.run_threads()
 
-      assert.equal(result_at_timeout, box.result)
-      assert.equal(1, #control.calls_named('notify'))
+      assert.is_nil(box.result)
     end)
 
     it('does not time out a request that was answered in time', function()

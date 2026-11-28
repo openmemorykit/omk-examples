@@ -4,6 +4,17 @@ local fake_omk_ui = require('test.support.fake_omk_ui')
 
 local helpers = {}
 
+-- The element ids each screen agreed on with the TypeScript example; the
+-- alignment test compares them to the ones in the source.
+helpers.item_ids = {
+  prompt_toggle = 'prompt',
+  add = 'add',
+  previous_page = 'previous-page',
+  next_page = 'next-page',
+  delete = 'delete',
+  title = 'title',
+}
+
 -- Client side: the fake OmkUi takes the place of '@omk_ui/lib/client.lua'.
 -- Returns the world, the OmkUi control (calls, simulated replies) and the
 -- NotesExample table the scripts built.
@@ -44,7 +55,7 @@ end
 -- Walks the real path: radial entry, request to the server, answer. Returns
 -- the list panel the player sees.
 function helpers.open_list(world, control, shared, notes)
-  control.select_radial(shared.screen_ids.radial_entry)
+  control.select_radial(shared.screen_ids.main)
   world.run_threads()
   helpers.reply_to_last_request(world, shared, { notes = notes })
   world.run_threads()

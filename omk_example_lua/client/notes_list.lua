@@ -1,128 +1,152 @@
 -- The list of notes: a toggle for the prompt, an Add action, one link per
--- note, ten notes per page. The page being shown is kept in this file.
+-- note, ten notes per page. The notes and the page being shown are one value,
+-- `view`, replaced as a whole and never changed in place.
 local shared = NotesExample.notes_shared
 local screen_ids = shared.screen_ids
-local item_ids = shared.item_ids
 local limits = shared.limits
+local value_types = shared.value_types
+local notes_notify = NotesExample.notes_notify
 
-local notes_shown = {}
-local page_shown = 1
-local note_by_item_id = {}
+local list_item_id = {
+  prompt_toggle = 'prompt',
+  add = 'add',
+  previous_page = 'previous-page',
+  next_page = 'next-page',
+}
 
-local function page_count(notes)
-  return math.max(1, (#notes + limits.notes_per_page - 1) // limits.notes_per_page)
+local first_page = 1
+
+local function note_item_id(note)
+  return 'note.' .. note.id
 end
 
-local function note_links(notes, page)
-  local links, notes_by_id = {}, {}
-  local first = (page - 1) * limits.notes_per_page + 1
-  local last = math.min(#notes, page * limits.notes_per_page)
-  for position = first, last do
-    local note = notes[position]
-    local item_id = item_ids.note_prefix .. note.id
-    notes_by_id[item_id] = note
-    links[#links + 1] = {
-      kind = OmkUi.ItemKind.Link,
-      id = item_id,
-      label = note.title,
-      value = '#' .. note.id,
-    }
-  end
-  return links, notes_by_id
+local function page_count_of(view)
+  return math.max(1, (#view.notes + limits.notes_per_page - 1) // limits.notes_per_page)
 end
 
-local function paging_link(item_id, label, target_page, total_pages)
+local function notes_on_page(view)
+  local notes = {}
+  local first = (view.page - 1) * limits.notes_per_page + 1
+  local last = math.min(#view.notes, view.page * limits.notes_per_page)
+  for position = first, last do notes[#notes + 1] = view.notes[position] end
+  return notes
+end
+
+local function note_item(note)
+  return { kind = OmkUi.ItemKind.Link, id = note_item_id(note), label = note.title, value = '#' .. note.id }
+end
+
+local function page_link(id, label, target_page, page_count)
   return {
     kind = OmkUi.ItemKind.Link,
-    id = item_id,
+    id = id,
     label = label,
-    value = string.format('%d/%d', target_page, total_pages),
+    value = string.format('%d/%d', target_page, page_count),
   }
 end
 
-local function fixed_items(prompt_visible)
-  return {
-    { kind = OmkUi.ItemKind.Toggle, id = item_ids.show_prompt, label = 'Show prompt', value = prompt_visible },
+local function previous_page_links(view)
+  if view.page <= first_page then return {} end
+  return { page_link(list_item_id.previous_page, 'Previous page', view.page - 1, page_count_of(view)) }
+end
+
+local function next_page_links(view)
+  if view.page >= page_count_of(view) then return {} end
+  return { page_link(list_item_id.next_page, 'Next page', view.page + 1, page_count_of(view)) }
+end
+
+local function append_all(items, more_items)
+  table.move(more_items, 1, #more_items, #items + 1, items)
+end
+
+local function list_panel(view, prompt_shown)
+  local items = {
+    { kind = OmkUi.ItemKind.Toggle, id = list_item_id.prompt_toggle, label = 'Show prompt', value = prompt_shown },
     {
       kind = OmkUi.ItemKind.Action,
-      id = item_ids.add_note,
-      label = 'Add note',
+      id = list_item_id.add,
+      label = 'Add a note',
       icon = OmkUi.IconName.Plus,
       variant = OmkUi.ActionVariant.Primary,
     },
   }
-end
-
--- Pure: the panel for these notes and this page, and which note each link opens.
-local function build_panel(notes, page, prompt_visible)
-  local total_pages = page_count(notes)
-  local items = fixed_items(prompt_visible)
-  if page > 1 then
-    items[#items + 1] = paging_link(item_ids.previous_page, 'Previous page', page - 1, total_pages)
-  end
-  local links, notes_by_id = note_links(notes, page)
-  table.move(links, 1, #links, #items + 1, items)
-  if page < total_pages then
-    items[#items + 1] = paging_link(item_ids.next_page, 'Next page', page + 1, total_pages)
-  end
+  append_all(items, previous_page_links(view))
+  for _, note in ipairs(notes_on_page(view)) do items[#items + 1] = note_item(note) end
+  append_all(items, next_page_links(view))
   return {
     version = OmkUi.ContractVersion.V1,
     kind = OmkUi.PanelKind.Menu,
     id = screen_ids.list,
     title = 'Notes',
-    subtitle = string.format('Page %d of %d, %d notes', page, total_pages, #notes),
+    subtitle = string.format('Page %d of %d, %d notes', view.page, page_count_of(view), #view.notes),
     items = items,
-  }, notes_by_id
+  }
 end
 
-local function panel_to_show()
-  local panel, notes_by_id = build_panel(notes_shown, page_shown, NotesExample.notes_prompt.is_visible())
-  note_by_item_id = notes_by_id
-  return panel
+local view = { notes = {}, page = first_page }
+
+local function panel_now()
+  return list_panel(view, NotesExample.notes_prompt.is_shown())
+end
+
+-- Keeps the page the player is on, unless the notes no longer reach it.
+local function remember(notes)
+  view = { notes = notes, page = math.min(view.page, page_count_of({ notes = notes, page = view.page })) }
+end
+
+local function refresh(notes)
+  remember(notes)
+  OmkUi.updatePanel(panel_now())
 end
 
 local function go_to_page(page)
-  page_shown = page
-  OmkUi.updatePanel(panel_to_show())
+  view = { notes = view.notes, page = page }
+  OmkUi.updatePanel(panel_now())
+end
+
+-- select_item opens the form, whose close calls reopen, which sets select_item as the handler.
+local reopen
+
+local function find_chosen_note(item_id)
+  for _, note in ipairs(notes_on_page(view)) do
+    if note_item_id(note) == item_id then return note end
+  end
+  return nil
 end
 
 local selection_by_item_id = {
-  [item_ids.add_note] = function() NotesExample.notes_form.open() end,
-  [item_ids.previous_page] = function() go_to_page(page_shown - 1) end,
-  [item_ids.next_page] = function() go_to_page(page_shown + 1) end,
+  [list_item_id.add] = function()
+    NotesExample.notes_form.open({ on_added = remember, on_closed = reopen })
+  end,
+  [list_item_id.previous_page] = function() go_to_page(view.page - 1) end,
+  [list_item_id.next_page] = function() go_to_page(view.page + 1) end,
 }
 
 local function select_item(item_id)
   local selection = selection_by_item_id[item_id]
   if selection then return selection() end
-  local note = note_by_item_id[item_id]
-  if note then NotesExample.note_detail.open(note) end
+  local chosen = find_chosen_note(item_id)
+  if chosen then NotesExample.note_detail.open(chosen, refresh) end
 end
 
 local function change_item(item_id, value)
-  if item_id == item_ids.show_prompt then NotesExample.notes_prompt.set_visible(value) end
+  if item_id == list_item_id.prompt_toggle and type(value) == value_types.Boolean then
+    NotesExample.notes_prompt.set_shown(value)
+  end
 end
 
--- Keeps the page the player is on, unless the notes no longer reach it.
-local function remember(notes)
-  notes_shown = notes
-  page_shown = math.min(page_shown, page_count(notes))
-end
-
-local function reopen()
-  OmkUi.openMenu(panel_to_show(), { onSelect = select_item, onChange = change_item })
+function reopen()
+  OmkUi.openMenu(panel_now(), { onSelect = select_item, onChange = change_item })
 end
 
 local function open()
   local result = NotesExample.notes_server_link.list_notes()
-  page_shown = 1
-  remember(result.notes)
+  if result == nil then
+    notes_notify.notify_server_did_not_answer()
+    return
+  end
+  view = { notes = result.notes, page = first_page }
   reopen()
-end
-
-local function refresh(notes)
-  remember(notes)
-  OmkUi.updatePanel(panel_to_show())
 end
 
 NotesExample.notes_list = {

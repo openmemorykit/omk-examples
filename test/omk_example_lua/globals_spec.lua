@@ -1,5 +1,6 @@
 local fivem_fake = require('test.support.fivem_fake')
 local fake_omk_ui = require('test.support.fake_omk_ui')
+local helpers = require('test.omk_example_lua.helpers')
 
 describe('globals', function()
   local manifest
@@ -48,11 +49,10 @@ describe('globals', function()
 
   it('creates no global while the screens run either', function()
     -- helpers.load_client forbids new globals after loading: any leak throws.
-    local helpers = require('test.omk_example_lua.helpers')
     local world, control, notes_example = helpers.load_client()
     local shared = notes_example.notes_shared
 
-    local list_id, form_id = shared.screen_ids.list, shared.screen_ids.add_form
+    local list_id, form_id = shared.screen_ids.list, shared.screen_ids.add
     local function step(action)
       action()
       world.run_threads()
@@ -60,13 +60,13 @@ describe('globals', function()
 
     local function walk_every_screen()
       helpers.open_list(world, control, shared, helpers.make_notes(11))
-      step(function() control.select(list_id, shared.item_ids.next_page) end)
-      step(function() control.change(list_id, shared.item_ids.show_prompt, true) end)
-      step(function() control.select(list_id, shared.item_ids.add_note) end)
-      step(function() control.submit(form_id, { [shared.item_ids.title_field] = 'Some title' }) end)
+      step(function() control.select(list_id, helpers.item_ids.next_page) end)
+      step(function() control.change(list_id, helpers.item_ids.prompt_toggle, true) end)
+      step(function() control.select(list_id, helpers.item_ids.add) end)
+      step(function() control.submit(form_id, { [helpers.item_ids.title] = 'Some title' }) end)
       step(function() control.close(form_id, 'back') end)
       step(function() control.select(list_id, 'note.11') end)
-      step(function() control.select(shared.screen_ids.detail, shared.item_ids.delete_note) end)
+      step(function() control.select(shared.screen_ids.detail, helpers.item_ids.delete) end)
       step(function() control.complete_prompt(shared.screen_ids.prompt) end)
     end
 

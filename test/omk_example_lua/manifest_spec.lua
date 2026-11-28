@@ -14,6 +14,14 @@ describe('fxmanifest.lua', function()
     assert.same({ 'omk_ui' }, manifest.dependencies)
   end)
 
+  it('names the resource and carries the same version, repository and license as the TypeScript one', function()
+    assert.equal('omk_example_lua', manifest.fields.name)
+    assert.equal('0.1.0', manifest.fields.version)
+    assert.equal('https://github.com/openmemorykit/omk-examples', manifest.fields.repository)
+    assert.equal('MIT', manifest.fields.license)
+    assert.is_string(manifest.fields.description)
+  end)
+
   it('loads the shared file for both sides', function()
     assert.same({ 'shared/notes_shared.lua' }, manifest.shared)
   end)
@@ -22,6 +30,7 @@ describe('fxmanifest.lua', function()
     assert.same({
       '@omk_ui/lib/client.lua',
       'client/notes_radial.lua',
+      'client/notes_notify.lua',
       'client/notes_list.lua',
       'client/notes_form.lua',
       'client/note_detail.lua',

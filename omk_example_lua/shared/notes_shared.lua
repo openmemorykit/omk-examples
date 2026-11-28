@@ -7,22 +7,12 @@ NotesExample = {
     resource_name = resource_name,
 
     screen_ids = {
-      radial_entry = 'notes.main',
+      main = 'notes.main',
       list = 'notes.list',
-      add_form = 'notes.add',
+      add = 'notes.add',
       detail = 'notes.detail',
       prompt = 'notes.prompt',
       delete_confirmation = 'notes.delete',
-    },
-
-    item_ids = {
-      show_prompt = 'prompt',
-      add_note = 'add',
-      previous_page = 'previous',
-      next_page = 'next',
-      delete_note = 'delete',
-      title_field = 'title',
-      note_prefix = 'note.',
     },
 
     event_names = {
@@ -34,11 +24,15 @@ NotesExample = {
 
     -- The kit counts text in UTF-16 units; utf8.len is the closest in Lua.
     limits = {
-      title_min = 3,
-      title_max = 40,
-      notes_per_player = 50,
+      title_min_length = 3,
+      title_max_length = 40,
+      notes_per_player_max = 50,
       notes_per_page = 10,
       reply_timeout_ms = 5000,
+    },
+
+    texts = {
+      server_did_not_answer = 'Server did not answer',
     },
 
     -- Same values as OmkUi.FormOutcome. The server has no SDK, so it needs its own copy.
@@ -48,6 +42,7 @@ NotesExample = {
     },
 
     value_types = {
+      Boolean = 'boolean',
       Integer = 'integer',
       String = 'string',
       Table = 'table',

@@ -16,7 +16,7 @@ describe('notes_radial (registered by client/main.lua)', function()
     assert.equal(1, #calls)
     assert.same({
       version = OmkUi.ContractVersion.V1,
-      id = shared.screen_ids.radial_entry,
+      id = shared.screen_ids.main,
       label = 'Notes',
       description = 'Your notes',
       icon = OmkUi.IconName.List,
@@ -24,14 +24,14 @@ describe('notes_radial (registered by client/main.lua)', function()
   end)
 
   it('asks the server for the notes when the entry is selected', function()
-    control.select_radial(shared.screen_ids.radial_entry)
+    control.select_radial(shared.screen_ids.main)
     world.run_threads()
 
     assert.equal(shared.event_names.list_notes, world.sent_to_server[1].name)
   end)
 
   it('opens the list only once the server has answered', function()
-    control.select_radial(shared.screen_ids.radial_entry)
+    control.select_radial(shared.screen_ids.main)
     world.run_threads()
     assert.equal(0, #control.calls_named('openMenu'))
 

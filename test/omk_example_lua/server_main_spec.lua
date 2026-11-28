@@ -67,14 +67,26 @@ describe('server/main.lua', function()
     world.receive_network_event(other_player, events.delete_note, 4, 1)
 
     assert.is_false(last_answer().arguments[2].deleted)
-    assert.equal(1, #store.list(player))
+    assert.equal(1, #store.list(player).notes)
   end)
 
   it('uses the source of the event, never a player id sent by the client', function()
     world.receive_network_event(player, events.add_note, 1, 'Mine', other_player)
 
-    assert.equal(1, #store.list(player))
-    assert.equal(0, #store.list(other_player))
+    assert.equal(1, #store.list(player).notes)
+    assert.equal(0, #store.list(other_player).notes)
+  end)
+
+  it('ignores a request whose source is not a player: another resource triggered it locally', function()
+    world.trigger_local_event('', events.list_notes, 1)
+    world.trigger_local_event(0, events.list_notes, 1)
+    world.trigger_local_event(-1, events.add_note, 2, 'Buy bread')
+    world.trigger_local_event(1.5, events.add_note, 3, 'Buy bread')
+
+    assert.equal(0, #world.sent_to_client)
+    assert.same({}, store.list('').notes)
+    assert.same({}, store.list(0).notes)
+    assert.same({}, store.list(-1).notes)
   end)
 
   it('ignores a request whose id is not an integer', function()
@@ -84,7 +96,7 @@ describe('server/main.lua', function()
     world.receive_network_event(player, events.add_note, {}, 'Buy bread')
 
     assert.equal(0, #world.sent_to_client)
-    assert.equal(0, #store.list(player))
+    assert.equal(0, #store.list(player).notes)
   end)
 
   it('answers a request even when its arguments are missing or of the wrong type', function()
@@ -103,7 +115,7 @@ describe('server/main.lua', function()
 
     world.trigger_local_event(player, 'playerDropped', 'Quit')
 
-    assert.same({}, store.list(player))
+    assert.same({ notes = {} }, store.list(player))
   end)
 
   it('keeps the notes of the players who stay', function()
@@ -112,7 +124,7 @@ describe('server/main.lua', function()
 
     world.trigger_local_event(player, 'playerDropped', 'Quit')
 
-    assert.equal(1, #store.list(other_player))
+    assert.equal(1, #store.list(other_player).notes)
   end)
 
   it('registers every request event as a network event and nothing else', function()
