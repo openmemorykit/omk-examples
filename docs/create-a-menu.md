@@ -73,7 +73,9 @@ The [README of `omk_ui`](https://github.com/openmemorykit/omk_ui#readme) has the
 
 ## Step 2: Create the resource
 
-Create a folder in `resources/`. The examples use the name `omk_example_lua` for Lua and `omk_example_ts` for TypeScript. If you choose another name, change `resource_name` (Lua) or `RESOURCE_NAME` (TypeScript) in the shared file below: it only builds the names of the network events between your client and your server, so they must be unique among your resources.
+In Lua, create a folder in `resources/`. The examples use the name `omk_example_lua` for Lua and `omk_example_ts` for TypeScript. If you choose another name, change `resource_name` (Lua) or `RESOURCE_NAME` (TypeScript) in the shared file below: it only builds the names of the network events between your client and your server, so they must be unique among your resources.
+
+**TypeScript**: the npm project is not the resource. Create the project outside `resources/` (for example `~/projects/omk_example_ts_project/`). Inside the project, the `omk_example_ts/` folder (the manifest and `dist/`) is the resource: after each build, copy it into `resources/` (or make a symbolic link). If you create the whole project in `resources/omk_example_ts/`, the build writes `resources/omk_example_ts/omk_example_ts/dist/` and FiveM does not find your resource.
 
 The manifest (`fxmanifest.lua`) tells FiveM what your resource is made of. Two lines matter for OMK:
 
@@ -179,7 +181,25 @@ NotesExample = {
 
 ### TypeScript
 
-A TypeScript resource is a small npm project. The SDK is a dependency, installed from a Git tag (it is not published on npm). Create a `package.json` that has these lines, with at least the dependencies you use (`esbuild` builds the scripts, the `@citizenfx` packages and `typescript` type-check them, `vitest` runs tests; the examples' own checks use the others too):
+A TypeScript resource is a small npm project. The SDK is a dependency, installed from a Git tag (it is not published on npm). This is the layout of the example's project, with the names of the example. The project folder is not the resource: the resource is its `omk_example_ts/` folder.
+
+```console
+omk_example_ts_project/
+  package.json
+  tsconfig.base.json
+  tsconfig.client.json
+  tsconfig.server.json
+  tools/build.mjs
+  tools/main-module.mjs
+  src/omk_example_ts/client/
+  src/omk_example_ts/server/
+  src/omk_example_ts/shared/
+  omk_example_ts/fxmanifest.lua
+  omk_example_ts/dist/client.js
+  omk_example_ts/dist/server.js
+```
+
+Create `package.json`. The three blocks below are extracts of the example's `package.json`. The first and the third go at the root of the JSON object, the second goes inside its `"scripts"` object. Also write a `"name"`, a `"version"` and `"private": true`, and separate the parts with commas. The whole file is `package.json` in this repository; it also has scripts for the example's own checks, which you do not need. To build and type-check a client-only resource, the smallest set of dev dependencies is `@citizenfx/client`, `esbuild` and `typescript` (add `@citizenfx/server` for a server side, and `vitest` to run tests); the other ones are for the example's own linting and coverage.
 
 ```json
   "type": "module",
@@ -280,7 +300,7 @@ if (isMainModule(import.meta.url)) await main()
 - `target: 'es2020'`: the oldest JavaScript that all the game's engines run.
 - Any warning from esbuild fails the build, so that a problem is not hidden in the output.
 
-If you chose another resource name, change the folder names in `DIST_FOLDER` and in `SIDES`.
+If you chose another resource name, change the folder names in `DIST_FOLDER` and in `SIDES`. If your resource has no server side, keep only the first line of `SIDES` (the client one), leave the `server_script` line out of the manifest, and skip `tsconfig.server.json` below.
 
 `tools/build.mjs` imports a small helper that tells whether the file is run directly (`tools/main-module.mjs`). Copy it as it is:
 
@@ -299,7 +319,7 @@ export function isMainModule(moduleUrl) {
 }
 ```
 
-To check types (esbuild does not), add these two files, and one more for the server: `tsconfig.server.json`, the same as the client one, with `@citizenfx/server` and the `server` folder.
+esbuild does not check types, so add three files for that. `tsconfig.base.json` holds the settings that the two others share:
 
 ```json
 {
@@ -322,11 +342,23 @@ To check types (esbuild does not), add these two files, and one more for the ser
 }
 ```
 
+`tsconfig.client.json` checks the client files and the shared ones:
+
 ```json
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "types": ["@citizenfx/client"] },
   "include": ["src/omk_example_ts/client", "src/omk_example_ts/shared"]
+}
+```
+
+`tsconfig.server.json` does the same for the server files (skip it if you have no server side):
+
+```json
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "types": ["@citizenfx/server"] },
+  "include": ["src/omk_example_ts/server", "src/omk_example_ts/shared"]
 }
 ```
 
@@ -384,7 +416,7 @@ export interface DeleteNoteResult {
 export const SERVER_DID_NOT_ANSWER = 'Server did not answer'
 ```
 
-Run these commands in your project folder. Node does not need to be installed on your machine: Docker runs it. The image `node:22` has `git`, which npm needs to fetch the SDK. The first time, `install` writes `package-lock.json`; keep that file, and use `ci` afterwards. Run the build when all your files exist (end of step 9).
+Run these commands in your project folder. Node does not need to be installed on your machine: Docker runs it. The image `node:22` has `git`, which npm needs to fetch the SDK. The first time, `install` writes `package-lock.json`; keep that file, and use `ci` afterwards. Run the build when all the files that your `main.ts` imports exist: for the example, at the end of step 9; for a menu of your own, as soon as your files are written.
 
 ```sh
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/w -w /w node:22 sh -c 'npx -y npm@11.21.3 install'
@@ -393,6 +425,8 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/w -w /w node:
 ```
 
 The first command installs, the second installs from the lock file and builds `omk_example_ts/dist/client.js` and `server.js`, the third type-checks the client.
+
+`install` prints warnings: `gitignore-fallback`, and `install-scripts` about `esbuild` (a script that npm does not run unless you allow it). They are normal. The build works without that script, and you have nothing to approve.
 
 ## Step 3: Add an entry to the radial menu
 
@@ -446,6 +480,8 @@ export function addNotesRadialEntry(ui: UiClient, openList: () => void): void {
   ui.addRadialEntry(NOTES_ENTRY, () => openList())
 }
 ```
+
+In TypeScript, a menu in a single file does not need the wiring of step 9: `import { createUiClient } from '@openmemorykit/ui/sdk'`, then `const ui = createUiClient()`, and call `ui.addRadialEntry(...)` and `ui.openMenu(...)` yourself. The types and vocabularies (`ContractVersion`, `PanelKind`, `ItemKind`, `MenuPanel`...) come from `@openmemorykit/ui/contract`, as in the block above; `UiClient`, the type of `ui`, comes from `@openmemorykit/ui/sdk/core`.
 
 `openList` is the function that opens the list (step 4). The wrapper `function() open_list() end` (`() => openList()`) drops the `childId`, which the list does not need.
 
@@ -872,7 +908,7 @@ on('playerDropped', () => store.purge(String(source)))
 - `onChange(itemId, value)`: the player changed a switch (`value` is `true` or `false`), a choice list or a text field.
 - `onClose(reason)`: the panel is gone. `reason` says why (`CloseReason`: `Back` when the player went back, `CloseAll` when they closed everything, `ClosedByOwner` when your resource closed it, `RadialSelection` when the player picked a radial entry, `Discarded` when the kit dropped it, `KitStopped` when the kit stopped).
 
-All handlers are optional. A panel needs `version`, `kind`, `id`, `title` and `items`. Every item has a `kind` and an `id` that is unique inside the panel, and a `label`. The list uses three kinds of item: a `Toggle` (a switch, with a `value` that is `true` or `false`), an `Action` (a button, with a `variant` that sets its look) and `Link` lines (a label with a `value` on the right, here the note's number). A link leads somewhere: it is what the player chooses to open a note.
+All handlers are optional. A panel needs `version`, `kind`, `id`, `title` and `items`. Every item has a `kind` and an `id` that is unique inside the panel, and a `label`. The list uses three kinds of item: a `Toggle` (a switch, with a `value` that is `true` or `false`), an `Action` (a button, with a `variant` that sets its look) and `Link` lines (a label with a `value` on the right, here the note's number; the `value` is optional). A link leads somewhere: it is what the player chooses to open a note. Choosing a line does not close the panel: to close it, call `closePanel(panelId)` in `onSelect`, as step 7 does.
 
 The functions that build the panel only read data and return a table, so the panel is easy to test. The notes and the current page are kept in one value, `view`, which is replaced as a whole.
 
@@ -1820,7 +1856,7 @@ docker run --rm -v "$PWD":/w:ro -w /w node:22-alpine sh -c 'apk add --no-cache l
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/w -w /w node:22 sh -c 'npx -y npm@11.21.3 ci && npm run build'
 ```
 
-Add `ensure omk_example_lua` (or `ensure omk_example_ts`) to `server.cfg`, after `ensure omk_ui`, and start the server. Then, in game:
+In TypeScript, first copy the `omk_example_ts/` folder of your project into `resources/`, after the build, so that it holds `dist/`. Add `ensure omk_example_lua` (or `ensure omk_example_ts`) to `server.cfg`, after `ensure omk_ui`, and start the server. Then, in game:
 
 1. Press F1 and pick "Notes". The list opens.
 2. Pick "Add a note", type a title of at least 3 characters and submit. The list comes back with your note.
@@ -2080,9 +2116,41 @@ A line `forgedCall` means that another resource tried to call your SDK's export,
 
 Both examples have fake kits so that your code can be tested without the game. They check what you send, like the kit does (the TypeScript one with the kit's own schemas; the Lua one with `test/support/contract_check.lua`), and let a test play what the kit sends back: a selection, a form submit, a close. They do not play the kit's own rules (a refusal for `Occupied`, for example): test those by reading a real kit's refusals, step 12.
 
-Lua: copy `test/support/fake_omk_ui.lua`, `contract_check.lua` and `fivem_fake.lua` into `test/support/` of your project, and add `busted` specs. The fake world replaces the FiveM functions (`CreateThread`, `Citizen.Await`, network events) with a scheduler you run by hand with `world.run_threads()`. This is how the example loads its client files, in `test/omk_example_lua/helpers.lua`:
+Lua: a spec for your resource needs five files, with this layout. Start `busted` from the project folder: `require('test.support.fivem_fake')` finds the files from there, so keep these paths.
+
+```console
+my_project/
+  my_resource/fxmanifest.lua
+  my_resource/client/my_menu.lua
+  test/support/fake_omk_ui.lua
+  test/support/contract_check.lua
+  test/support/fivem_fake.lua
+  test/my_resource/helpers.lua
+  test/my_resource/my_menu_spec.lua
+```
+
+Copy `fake_omk_ui.lua`, `contract_check.lua` and `fivem_fake.lua` from `test/support/` of the examples into `test/support/` of your project. The three stay together: `fake_omk_ui.lua` requires `test.support.contract_check`. They need no other library. The fake world replaces the FiveM functions (`CreateThread`, `Citizen.Await`, network events) with a scheduler that you run by hand with `world.run_threads()`.
+
+Then copy `test/omk_example_lua/helpers.lua` of the examples to `test/my_resource/helpers.lua`. It creates the fake world and the fake `OmkUi`, puts `OmkUi` where `'@omk_ui/lib/client.lua'` would, and loads your files:
 
 ```lua
+-- Shared setup for the specs: a fake FiveM world with the example loaded.
+local fivem_fake = require('test.support.fivem_fake')
+local fake_omk_ui = require('test.support.fake_omk_ui')
+
+local helpers = {}
+
+-- The element ids each screen agreed on with the TypeScript example; the
+-- alignment test compares them to the ones in the source.
+helpers.item_ids = {
+  prompt_toggle = 'prompt',
+  add = 'add',
+  previous_page = 'previous-page',
+  next_page = 'next-page',
+  delete = 'delete',
+  title = 'title',
+}
+
 -- Client side: the fake OmkUi takes the place of '@omk_ui/lib/client.lua'.
 -- Returns the world, the OmkUi control (calls, simulated replies) and the
 -- NotesExample table the scripts built.
@@ -2094,9 +2162,83 @@ function helpers.load_client()
   world.forbid_new_globals()
   return world, control, world.environment.NotesExample
 end
+
+function helpers.load_server()
+  local world = fivem_fake.new_world()
+  world.load_resource('server')
+  world.forbid_new_globals()
+  return world, world.environment.NotesExample
+end
+
+-- Sends the server's answer to the last request the client made.
+function helpers.reply_to_last_request(world, shared, result)
+  local request = world.sent_to_server[#world.sent_to_server]
+  world.receive_network_event(0, shared.event_names.reply, request.arguments[1], result)
+end
+
+function helpers.titles_of(notes)
+  local titles = {}
+  for _, note in ipairs(notes) do titles[#titles + 1] = note.title end
+  return titles
+end
+
+function helpers.make_notes(count)
+  local notes = {}
+  for number = 1, count do notes[number] = { id = number, title = 'Note ' .. number } end
+  return notes
+end
+
+-- Walks the real path: radial entry, request to the server, answer. Returns
+-- the list panel the player sees.
+function helpers.open_list(world, control, shared, notes)
+  control.select_radial(shared.screen_ids.main)
+  world.run_threads()
+  helpers.reply_to_last_request(world, shared, { notes = notes })
+  world.run_threads()
+  return control.last_call('openMenu').arguments[1]
+end
+
+function helpers.item_ids_of(panel)
+  local ids = {}
+  for _, item in ipairs(panel.items) do ids[#ids + 1] = item.id end
+  return ids
+end
+
+function helpers.find_item(panel, item_id)
+  for _, item in ipairs(panel.items) do
+    if item.id == item_id then return item end
+  end
+end
+
+return helpers
 ```
 
-For your own files, use `world.load_file('my_resource/client/my_menu.lua')` instead of `world.load_resource('client')` (that one reads the example's manifest). A spec, `test/omk_example_lua/notes_radial_spec.lua`:
+Change three things for your resource:
+
+- In `load_client`, replace `world.load_resource('client')` with one `world.load_file('my_resource/client/my_menu.lua')` for each client file, in the order of your manifest. The path starts from the folder where you start busted. Do not use `load_resource`: it reads the manifest of the example.
+- In the `return` of `load_client`, remove `world.environment.NotesExample`. After `world.forbid_new_globals()`, reading a global that does not exist raises an error. If your files create globals on purpose, remove the `forbid_new_globals` line too, and return your own table.
+- Delete what you do not use: `load_server`, `item_ids`, `titles_of`, `make_notes`, `open_list`, `item_ids_of` and `find_item`. Keep `reply_to_last_request` only if your client asks a server (it needs a `shared` table with `event_names.reply`).
+
+The fake `OmkUi` records every call and checks it as the kit would: a call that the kit would refuse raises an error in your test. The `control` table that `load_client` returns reads the calls and plays what the kit sends back:
+
+| `control` | What it does |
+|---|---|
+| `calls_named(name)` | The calls to `OmkUi.<name>` so far, in order. Each one is `{ name = ..., arguments = ... }`: `call.arguments[1]` is the first argument. |
+| `last_call(name)` | The last of these calls, or `nil`. |
+| `clear_calls()` | Forgets the calls so far. |
+| `select_radial(entryId, childId)` | The player picks your radial entry: runs the `onSelect` you gave to `addRadialEntry`. `childId` is optional. |
+| `select(panelId, itemId)` | The player chooses a line: runs the `onSelect` of the panel. |
+| `change(panelId, itemId, value)` | The player changes a switch, a choice or a text field: runs `onChange`. |
+| `submit(panelId, values)` | The player submits a form: runs `onSubmit(values)`. It returns a table; its field `result` holds the `FormResult` once the thread has run. |
+| `close(panelId, reason)` | The kit closes the panel: runs `onClose(reason)` (a `CloseReason`), then forgets the handlers of the panel. |
+| `complete_prompt(promptId)` | The player holds the prompt long enough: runs `onComplete`. |
+| `confirm_answer` | The answer that `OmkUi.confirm` returns. It starts as `false`: write `control.confirm_answer = true` before the call you test. |
+| `version_answer` | The table that `OmkUi.version()` returns. |
+| `result_by_call_name` | For a name such as `openMenu`, the `CallResult` that every later call of that name returns, instead of `{ status = 'done' }`. Use it to test what your code does with a refusal. |
+
+Each simulation starts a thread, as the real SDK does for a reply. Call `world.run_threads()` after it, then read the calls. The ids you give (a panel, an entry, a prompt) must be the ones your code registered: if not, the fake raises an error that says what is missing.
+
+Here is `test/omk_example_lua/notes_radial_spec.lua`, the spec of the example. A spec for your resource has the same shape: `load_client` in `before_each`, `control.select_radial('my.menu')` then `world.run_threads()`, then a look at `control.last_call('openMenu').arguments[1]`, the panel your code opened. Its third test answers a request to the server: keep it only if you have one.
 
 ```lua
 local helpers = require('test.omk_example_lua.helpers')
@@ -2216,7 +2358,7 @@ Every function of the SDK, in Lua and in TypeScript. They have the same names.
 | Kind | A line that... | Main fields | Handler |
 |---|---|---|---|
 | `Action` | does something when chosen | `variant` (`Primary`, `Secondary`, `Danger`), `icon` | `onSelect` |
-| `Link` | leads somewhere | `value` shown on the right, `badge` | `onSelect` |
+| `Link` | leads somewhere | `value` shown on the right (optional), `badge` (optional) | `onSelect` |
 | `Info` | only shows a value | `value` | none |
 | `Toggle` | is a switch | `value` (boolean) | `onChange` |
 | `Cycle` | is a choice among a few options | `options`, `value` (an option id) | `onChange` |
