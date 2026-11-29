@@ -17,10 +17,17 @@ const stringComparison = 'BinaryExpression[operator=/^[=!]==?$/]:not([left.opera
 const nativesMessage = 'Les natives restent dans client/main.ts et server/main.ts.'
 const browserGlobals = ['structuredClone', 'queueMicrotask'].map((name) => ({ name, message: `${name} est absent du V8 du jeu côté client.` }))
 
+const valibotActionsWithoutEncoder = ['bytes', 'minBytes', 'maxBytes', 'notBytes', 'graphemes', 'minGraphemes', 'maxGraphemes', 'notGraphemes', 'words', 'minWords', 'maxWords', 'notWords']
+const valibotImport = {
+  name: 'valibot',
+  importNames: valibotActionsWithoutEncoder,
+  message: 'Les actions par octets, graphèmes et mots comptent avec TextEncoder ou Intl.Segmenter, absents du V8 du jeu côté client : importe les autres actions par leur nom.',
+}
+
 const local = { rules: { 'no-comments': noComments } }
 
 export default defineConfig(
-  { ignores: ['**/node_modules/', '**/coverage/', '**/tools/', 'eslint.config.js', 'vitest.config.ts', 'release/', '**/dist/'] },
+  { ignores: ['**/node_modules/', '**/coverage/', 'tools/', 'eslint.config.js', 'vitest.config.ts', 'release/', '**/dist/'] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   { plugins: { local } },
@@ -54,9 +61,10 @@ export default defineConfig(
     files: ['src/**/*.ts'],
     ignores: ['src/**/main.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [{ group: ['@citizenfx/*'], message: nativesMessage }] }],
+      'no-restricted-imports': ['error', { paths: [valibotImport], patterns: [{ group: ['@citizenfx/*'], message: nativesMessage }] }],
       'no-restricted-globals': ['error', ...browserGlobals],
     },
   },
+  { files: ['src/**/main.ts'], rules: { 'no-restricted-imports': ['error', { paths: [valibotImport] }] } },
   { files: ['test/**/*.ts'], rules: { 'max-lines-per-function': 'off', '@typescript-eslint/no-magic-numbers': 'off', 'max-lines': 'off' } },
 )

@@ -29,6 +29,7 @@ const CASES: readonly Case[] = [
     entryInManifest: 'client/main.lua',
   },
 ]
+const MANIFEST = 'fxmanifest.lua'
 const VERSION_LINE = "version '0.1.0'\n"
 
 function writeIn(root: string, folder: string, path: string, content: string): void {
@@ -40,7 +41,7 @@ function project(options: { missing?: string; manifest?: string; onDisk?: readon
   const { missing = '', manifest = VERSION_LINE, onDisk = [], only } = options
   const root = mkdtempSync(join(tmpdir(), 'omk-release-'))
   for (const { resource, delivered } of CASES.filter((candidate) => only === undefined || candidate.resource === only)) {
-    for (const path of delivered.filter((entry) => entry !== missing)) writeIn(root, resource.folder, path, path === 'fxmanifest.lua' ? manifest : 'x')
+    for (const path of delivered.filter((entry) => entry !== missing)) writeIn(root, resource.folder, path, path === MANIFEST ? manifest : 'x')
     for (const path of onDisk) writeIn(root, resource.folder, path, 'x')
   }
   writeFileSync(join(root, 'LICENSE'), 'MIT licence')
@@ -96,7 +97,7 @@ describe('tools/release: one archive per resource', () => {
     })
 
     it('requires the entry file of each side that the resource has, like the TypeScript archive requires both scripts', () => {
-      const entryFiles = resource.required.filter((path) => path !== 'fxmanifest.lua')
+      const entryFiles = resource.required.filter((path) => path !== MANIFEST)
       expect(entryFiles.length).toBeGreaterThan(1)
       expect(entryFiles.some((path) => path.includes('client'))).toBe(true)
       expect(entryFiles.some((path) => path.includes('server'))).toBe(true)

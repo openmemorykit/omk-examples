@@ -8,6 +8,7 @@ import { readSource } from '../support/read-source'
 
 const TYPESCRIPT_FOLDER = 'omk_example_ts'
 const LUA_FOLDER = 'omk_example_lua'
+const LICENSE_FILE = 'LICENSE'
 const delivered = ['fxmanifest.lua', 'dist/client.js', 'dist/server.js', 'LICENSE']
 const luaFiles = ['fxmanifest.lua', 'shared/notes_shared.lua', 'client/main.lua', 'server/main.lua']
 const stray = ['node_modules/valibot/index.js', 'src/main.ts', 'dist/client.js.map', 'notes.txt']
@@ -16,7 +17,7 @@ const HOME_FOLDER = ['', 'home', ''].join('/')
 
 function project(missing = '', withLua = false): string {
   const root = mkdtempSync(join(tmpdir(), 'omk-export-source-'))
-  for (const path of delivered.filter((entry) => entry !== missing && entry !== 'LICENSE')) {
+  for (const path of delivered.filter((entry) => entry !== missing && entry !== LICENSE_FILE)) {
     mkdirSync(dirname(join(root, TYPESCRIPT_FOLDER, path)), { recursive: true })
     writeFileSync(join(root, TYPESCRIPT_FOLDER, path), `content of ${path}`)
   }

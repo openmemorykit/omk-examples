@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { collectFiles } from '../../tools/collect-files.mjs'
 
+const NESTED_FILE = 'dist/b.js'
+
 function folderWith(files: readonly string[]): string {
   const root = mkdtempSync(join(tmpdir(), 'omk-collect-'))
   for (const path of files) {
@@ -15,9 +17,9 @@ function folderWith(files: readonly string[]): string {
 
 describe('tools/collect-files', () => {
   it('lists every file below the folder with its path and content', () => {
-    const files = collectFiles(folderWith(['a.txt', 'dist/b.js']))
+    const files = collectFiles(folderWith(['a.txt', NESTED_FILE]))
     expect(files.map((file) => file.path).sort()).toEqual(['a.txt', 'dist/b.js'])
-    expect(files.find((file) => file.path === 'dist/b.js')?.data.toString()).toBe('content of dist/b.js')
+    expect(files.find((file) => file.path === NESTED_FILE)?.data.toString()).toBe('content of dist/b.js')
   })
 
   it('refuses a link to a file, even one that points outside the folder', () => {
