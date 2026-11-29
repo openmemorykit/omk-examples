@@ -4,7 +4,7 @@
 
 Ce guide te mène d'un dossier vide à un menu qui marche sur un serveur FiveM, avec le kit d'interface OMK (`omk_ui`). Tu construis un petit menu « Notes » : chaque joueur a une liste de notes qu'il peut ouvrir, enrichir et supprimer. Le code est écrit deux fois, en Lua et en TypeScript. Chaque étape montre d'abord le code Lua, puis le code TypeScript. Suis le langage que tu utilises ; l'autre sert à comparer.
 
-Chaque morceau de code de ce guide est copié d'un fichier de ce dépôt (`omk_example_lua/` et `src/omk_example_ts/` ; il est à `https://github.com/openmemorykit/omk-examples`). Si quelque chose ne marche pas, compare ton fichier avec celui du dépôt.
+Chaque morceau de code de ce guide est copié d'un fichier de ce dépôt (`omk_example_lua/` et `src/omk_example_ts/`). Le dépôt est à `https://github.com/openmemorykit/omk-examples`. Si quelque chose ne marche pas, compare ton fichier avec celui du dépôt.
 
 ## Ce que tu construis
 
@@ -59,7 +59,7 @@ Pour le contrat complet, lis [la spécification](https://github.com/openmemoryki
 | 8 | `client/notes_notify.lua` | `client/notes-notify.ts` |
 | 9 | `client/notes_prompt.lua`, `client/main.lua` | `client/notes-prompt.ts`, `client/main.ts` |
 
-Les fichiers s'appellent entre eux : la ressource ne marche qu'une fois qu'ils existent tous, à la fin de l'étape 9. Crée les fichiers au fil de ta lecture, et démarre la ressource à la fin de l'étape 9. Les étapes 10 à 12 expliquent un comportement qui est déjà dans le code.
+Les fichiers s'appellent entre eux : la ressource ne marche qu'une fois qu'ils existent tous, à la fin de l'étape 9. Crée les fichiers au fil de ta lecture, et démarre la ressource à la fin de l'étape 9. Vérifie chaque fichier dès que tu l'écris : la fin de l'étape 2 donne la commande. Les étapes 10 à 12 expliquent un comportement qui est déjà dans le code.
 
 ## Étape 1 : installer `omk_ui`
 
@@ -437,6 +437,16 @@ La première commande installe, la deuxième installe depuis le fichier de verro
 
 `install` affiche des avertissements : `gitignore-fallback`, et `install-scripts` à propos d'`esbuild` (un script que npm ne lance pas tant que tu ne l'autorises pas). Ils sont normaux. Le build marche sans ce script, et tu n'as rien à approuver.
 
+### Vérifier au fur et à mesure
+
+N'attends pas la fin de l'étape 9 pour lancer quelque chose : après chaque fichier écrit, lance la vérification de ton langage. En Lua, la vérification de syntaxe lit chaque fichier `.lua` du dossier, donc elle couvre les fichiers déjà écrits. Elle tourne dans Docker, en root dans le conteneur, parce qu'elle installe le paquet Lua ; elle ne fait que lire tes fichiers. Remplace `omk_example_lua` par le nom de ton dossier.
+
+```sh
+docker run --rm -v "$PWD":/w:ro -w /w node:22-alpine sh -c 'apk add --no-cache lua5.4 > /dev/null && find omk_example_lua -name "*.lua" -print0 | xargs -0 -n1 luac5.4 -p'
+```
+
+En TypeScript, le build doit attendre `main.ts` (étape 9), mais la troisième commande ci-dessus, la vérification des types, lit déjà les fichiers qui existent : lance-la dès maintenant, puis après chaque fichier. Les deux vérifications n'affichent rien quand les fichiers sont corrects.
+
 ## Étape 3 : ajouter une entrée au menu radial
 
 Le menu radial est le point d'entrée de tout menu OMK : le joueur l'ouvre avec F1 (à la manette, en maintenant View) et choisit une entrée. Une ressource ajoute ses entrées avec `addRadialEntry(entry, onSelect)`.
@@ -445,7 +455,7 @@ Une entrée a une `version` (toujours la version du contrat, `V1`), un `id`, un 
 
 Une ressource peut ajouter 2 entrées. La roue en contient 8 en tout, partagées entre toutes les ressources : au-delà, l'appel est refusé (`RadialFull`). Quand le joueur choisit une entrée, le kit ferme d'abord tout ce qui est ouvert. Puis il attend jusqu'à une seconde, sans rien afficher, que ta ressource ouvre quelque chose. Réponds donc vite : ouvre un panneau tout de suite, même avec peu de données, et remplis-le ensuite avec `updatePanel` (étape 10).
 
-Le SDK garde l'entrée. Si `omk_ui` redémarre et que ta ressource ne déclare pas la dépendance, le SDK l'enregistre de nouveau tout seul. Avec la dépendance, ta ressource s'arrête avec le kit (étape 11).
+Le SDK garde l'entrée. Ta ressource déclare la dépendance (étape 2), donc elle s'arrête avec le kit : après un redémarrage d'`omk_ui`, tape `ensure <ta ressource>` et l'entrée revient (étape 11). Une ressource sans la dépendance continue de tourner, et le SDK enregistre l'entrée de nouveau tout seul.
 
 Lua, `omk_example_lua/client/notes_radial.lua` :
 
@@ -2441,3 +2451,5 @@ Un vocabulaire est une liste fermée de valeurs. En Lua ce sont des tables d'`Om
 - [La spécification](https://github.com/openmemorykit/omk/blob/main/docs/specs/2026-11-25-kit-nui-design.md) : le contrat complet (4.2), les vérifications (4.4), l'API (4.5) et le SDK (4.6), les touches (5), les commandes console (7.3).
 - [`omk_ui`](https://github.com/openmemorykit/omk_ui#readme) : installation, réglages, commandes console et SDK Lua.
 - [`omk-ui-sdk`](https://github.com/openmemorykit/omk-ui-sdk#readme) : le contrat, la validation et le SDK TypeScript.
+
+Quand ta ressource dépasse ces exemples à plat, lis [`omk_access`](https://github.com/openmemorykit/omk_access#readme), la liste blanche d'OMK. Elle est écrite en couches : les règles dans un dossier, les cas d'usage dans un autre, les adaptateurs vers FiveM et vers le kit dans un troisième, et un seul fichier qui les relie.

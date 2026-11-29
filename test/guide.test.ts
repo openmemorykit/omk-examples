@@ -4,15 +4,20 @@ import { codeBlocksOf, firstCellsOfSection, isExtractOf, isTrivialBlock, lineNat
 import { readSource } from './support/read-source'
 
 const GUIDES = [
-  { name: 'English guide', path: 'docs/create-a-menu.md', referenceHeading: 'Reference', otherGuide: 'creer-un-menu.md' },
-  { name: 'French guide', path: 'docs/creer-un-menu.md', referenceHeading: 'Référence', otherGuide: 'create-a-menu.md' },
+  { name: 'English guide', path: 'docs/create-a-menu.md', referenceHeading: 'Reference', otherGuide: 'creer-un-menu.md', radialHeading: '## Step 3:', listHeading: '## Step 4:' },
+  { name: 'French guide', path: 'docs/creer-un-menu.md', referenceHeading: 'Référence', otherGuide: 'create-a-menu.md', radialHeading: '## Étape 3 :', listHeading: '## Étape 4 :' },
 ] as const
 
-const FREE_BLOCK_LANGUAGES: ReadonlySet<string> = new Set(['sh', 'console'])
+const SHELL_LANGUAGE = 'sh'
+const FREE_BLOCK_LANGUAGES: ReadonlySet<string> = new Set([SHELL_LANGUAGE, 'console'])
 const EXTRACT_BLOCK_LANGUAGES: ReadonlySet<string> = new Set(['lua', 'ts', 'js', 'json'])
 const KIT_PACKAGE = 'node_modules/@openmemorykit/ui'
 const KIT_ENTRY_POINTS = ['createUiClient', 'OmkUi', '@omk_ui/lib/client.lua']
 const FIRST_LINES_SHOWN = 2
+const EXAMPLES_REPOSITORY = 'https://github.com/openmemorykit/omk-examples'
+const LAYERED_RESOURCE = 'https://github.com/openmemorykit/omk_access'
+const LUA_SYNTAX_CHECK = 'luac5.4 -p'
+const ENSURE_COMMAND = 'ensure <'
 
 function uiClientMethods(): string[] {
   const source = readFileSync(`${KIT_PACKAGE}/src/sdk/core/ui-client.ts`, 'utf8')
@@ -40,7 +45,7 @@ describe('the list of functions the guide must cover', () => {
   })
 })
 
-describe.each(GUIDES)('$name', ({ path, referenceHeading, otherGuide }) => {
+describe.each(GUIDES)('$name', ({ path, referenceHeading, otherGuide, radialHeading, listHeading }) => {
   const guide = readGuide(path)
   const names = firstCellsOfSection(guide, referenceHeading)
 
@@ -54,6 +59,31 @@ describe.each(GUIDES)('$name', ({ path, referenceHeading, otherGuide }) => {
 
   it.each(vocabularyNames())('lists the vocabulary %s in its reference table', (vocabulary) => {
     expect(mentionsInCode(names, vocabulary)).toBe(true)
+  })
+
+  it('gives a command to check the files before step 3, not only at the end of step 9', () => {
+    const beforeRadial = guide.slice(0, guide.indexOf(radialHeading))
+
+    expect(codeBlocksOf(beforeRadial).some((block) => block.language === SHELL_LANGUAGE && block.code.includes(LUA_SYNTAX_CHECK))).toBe(true)
+  })
+
+  it('tells in step 3 how the radial entry comes back after a restart of the kit: with ensure', () => {
+    const step3 = guide.slice(guide.indexOf(radialHeading), guide.indexOf(listHeading))
+
+    expect(step3).toContain(ENSURE_COMMAND)
+  })
+
+  it('gives the address of the repository in a sentence of its own, not inside parentheses', () => {
+    const intro = guide.slice(0, guide.indexOf('\n## '))
+
+    expect(intro).toContain(EXAMPLES_REPOSITORY)
+    expect(intro).not.toMatch(/\([^)]*https:/)
+  })
+
+  it('ends by sending the reader of a bigger resource to omk_access', () => {
+    const lastParagraph = guide.trim().split('\n\n').pop() ?? ''
+
+    expect(lastParagraph).toContain(LAYERED_RESOURCE)
   })
 
   it('links to the other guide', () => {
