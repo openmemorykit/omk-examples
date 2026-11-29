@@ -95,6 +95,13 @@ describe('tools/release: one archive per resource', () => {
       expect(() => buildArchive(project({ missing: path }), resource)).toThrow(path)
     })
 
+    it('requires the entry file of each side that the resource has, like the TypeScript archive requires both scripts', () => {
+      const entryFiles = resource.required.filter((path) => path !== 'fxmanifest.lua')
+      expect(entryFiles.length).toBeGreaterThan(1)
+      expect(entryFiles.some((path) => path.includes('client'))).toBe(true)
+      expect(entryFiles.some((path) => path.includes('server'))).toBe(true)
+    })
+
     it('delivers every file the real manifest names', () => {
       const entries = manifestFileEntries(readSource(`${folder}/fxmanifest.lua`))
       expect(entries.length).toBeGreaterThan(0)

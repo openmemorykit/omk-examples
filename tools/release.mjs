@@ -21,7 +21,7 @@ export const TYPESCRIPT = {
 }
 export const LUA = {
   folder: 'omk_example_lua',
-  required: ['fxmanifest.lua'],
+  required: ['fxmanifest.lua', 'client/main.lua', 'server/main.lua', 'shared/notes_shared.lua'],
   delivered: [/^fxmanifest\.lua$/, /^(client|server|shared)\/[^/]+\.lua$/],
 }
 export const RESOURCES = [TYPESCRIPT, LUA]
