@@ -9,7 +9,7 @@ import {
   type MenuPanel,
 } from '@openmemorykit/ui/contract'
 import type { UiClient } from '@openmemorykit/ui/sdk/core'
-import { NOTES_PER_PAGE, NotesId, type Note } from '../shared/notes-shared'
+import { NOTES_PER_PAGE, NotesId, noteCountText, type Note } from '../shared/notes-shared'
 import type { NoteDetail } from './note-detail'
 import type { NotesForm } from './notes-form'
 import { notifyServerDidNotAnswer } from './notes-notify'
@@ -65,7 +65,7 @@ function listPanel(view: ListView, promptShown: boolean): MenuPanel {
     kind: PanelKind.Menu,
     id: NotesId.List,
     title: 'Notes',
-    subtitle: `Page ${view.page} of ${pageCountOf(view)}, ${view.notes.length} notes`,
+    subtitle: `Page ${view.page} of ${pageCountOf(view)}, ${noteCountText(view.notes.length)}`,
     items: [
       { id: ListItemId.PromptToggle, kind: ItemKind.Toggle, label: 'Show prompt', value: promptShown },
       { id: ListItemId.Add, kind: ItemKind.Action, label: 'Add a note', icon: IconName.Plus, variant: ActionVariant.Primary },

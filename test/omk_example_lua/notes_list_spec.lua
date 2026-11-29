@@ -46,6 +46,12 @@ describe('notes_list', function()
     assert.equal('Page 1 of 1, 3 notes', panel.subtitle)
   end)
 
+  it('writes the counter of one note in the singular', function()
+    local panel = open_list(helpers.make_notes(1))
+
+    assert.equal('Page 1 of 1, 1 note', panel.subtitle)
+  end)
+
   it('with no note still shows one page and no paging link', function()
     local panel = open_list({})
 

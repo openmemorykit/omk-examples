@@ -45,3 +45,7 @@ export interface DeleteNoteResult {
 }
 
 export const SERVER_DID_NOT_ANSWER = 'Server did not answer'
+
+export function noteCountText(count: number): string {
+  return count === 1 ? '1 note' : `${count} notes`
+}

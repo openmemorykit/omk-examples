@@ -16,6 +16,12 @@ const SCANNED_ROOT_FILE = /\.(json|mjs|js|ts|lua)$/
 const SKIPPED_FILES: ReadonlySet<string> = new Set(['package-lock.json'])
 const BUILD_FOLDER = '/dist/'
 const LINE_BREAK = '\n'
+const EXTENSIONS_BY_LANGUAGE: Readonly<Record<string, readonly string[]>> = { lua: ['.lua'], ts: ['.ts'], js: ['.mjs', '.js'], json: ['.json'] }
+const MIN_SUBSTANTIAL_LINE_LENGTH = 12
+const HEADING = /^(#{1,6}) /
+const BULLET = /^\s*[-*] /
+const NUMBERED = /^\s*\d+\. /
+const CODE_SPAN = /`[^`]*`/g
 
 export const readGuide = readSource
 
@@ -49,11 +55,48 @@ function trackedFilePaths(): string[] {
   return [...rootFiles, ...nested].filter((path) => !path.includes(BUILD_FOLDER))
 }
 
-export function repositoryTexts(): string[] {
-  return trackedFilePaths().map((path) => `${LINE_BREAK}${readFileSync(path, 'utf8')}${LINE_BREAK}`)
+export interface RepositoryFile {
+  readonly path: string
+  readonly text: string
 }
 
-export function isExtractOf(texts: readonly string[], code: string): boolean {
-  const wanted = `${LINE_BREAK}${code}${LINE_BREAK}`
-  return texts.some((text) => text.includes(wanted))
+export function repositoryFiles(): RepositoryFile[] {
+  return trackedFilePaths().map((path) => ({ path, text: `${LINE_BREAK}${readFileSync(path, 'utf8')}${LINE_BREAK}` }))
+}
+
+export function isExtractOf(files: readonly RepositoryFile[], block: CodeBlock): boolean {
+  const wanted = `${LINE_BREAK}${block.code}${LINE_BREAK}`
+  const extensions = EXTENSIONS_BY_LANGUAGE[block.language] ?? []
+  return files.some((file) => extensions.some((extension) => file.path.endsWith(extension)) && file.text.includes(wanted))
+}
+
+export function isTrivialBlock(block: CodeBlock): boolean {
+  return block.code.split(LINE_BREAK).every((line) => line.trim().length < MIN_SUBSTANTIAL_LINE_LENGTH)
+}
+
+function natureOfLine(line: string): string {
+  const codeSpans = `code${(line.match(CODE_SPAN) ?? []).length}`
+  const heading = HEADING.exec(line)
+  if (heading !== null) return `heading:${heading[1]?.length}:${codeSpans}`
+  if (line.startsWith(TABLE_ROW_START)) return `table:${line.split(CELL_SEPARATOR).length - 2}:${codeSpans}`
+  if (BULLET.test(line)) return `bullet:${codeSpans}`
+  if (NUMBERED.test(line)) return `numbered:${codeSpans}`
+  return line.trim().length === 0 ? 'blank' : `paragraph:${codeSpans}`
+}
+
+function proseLinesOf(segment: string, followsBlock: boolean, precedesBlock: boolean): string[] {
+  const lines = segment.split(LINE_BREAK)
+  return lines.slice(followsBlock ? 1 : 0, precedesBlock ? -1 : undefined)
+}
+
+export function lineNaturesOf(markdown: string): string[] {
+  const natures: string[] = []
+  let segmentStart = 0
+  let followsBlock = false
+  for (const block of markdown.matchAll(FENCED_BLOCK)) {
+    natures.push(...proseLinesOf(markdown.slice(segmentStart, block.index), followsBlock, true).map(natureOfLine), `code:${block[1] ?? ''}`)
+    segmentStart = block.index + block[0].length
+    followsBlock = true
+  }
+  return [...natures, ...proseLinesOf(markdown.slice(segmentStart), followsBlock, false).map(natureOfLine)]
 }

@@ -1,4 +1,5 @@
--- The "Add a note" form. The server checks the title again and answers.
+-- The "Add a note" form. Its rules are a comfort for the player: a client can
+-- send anything, so the server checks the title again and answers.
 local shared = NotesExample.notes_shared
 local screen_ids = shared.screen_ids
 local limits = shared.limits

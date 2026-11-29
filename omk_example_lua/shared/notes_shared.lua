@@ -35,6 +35,11 @@ NotesExample = {
       server_did_not_answer = 'Server did not answer',
     },
 
+    note_count_text = function(count)
+      if count == 1 then return '1 note' end
+      return string.format('%d notes', count)
+    end,
+
     -- Same values as OmkUi.FormOutcome. The server has no SDK, so it needs its own copy.
     form_outcome = {
       Accepted = 'accepted',

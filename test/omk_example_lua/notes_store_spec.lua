@@ -92,7 +92,7 @@ describe('notes_store', function()
     assert.equal(outcomes.Rejected, store.add(player, nil).outcome)
   end)
 
-  it('counts the emoji like UTF-8 characters, not like the kit counts UTF-16 units', function()
+  it('accepts 40 emoji: utf8.len counts 40 code points where the kit counts 80 UTF-16 units', function()
     assert.equal(outcomes.Accepted, store.add(player, string.rep('😀', limits.title_max_length)).outcome)
   end)
 

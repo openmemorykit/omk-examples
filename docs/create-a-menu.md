@@ -4,7 +4,7 @@
 
 This guide takes you from an empty folder to a working menu on a FiveM server, with the OMK UI kit (`omk_ui`). You build a small "Notes" menu: each player has a list of notes that they can open, add to and delete from. The code is written twice, in Lua and in TypeScript. Each step shows the Lua code first, then the TypeScript code. Follow the language you use; the other one is there to compare.
 
-Every piece of code in this guide is copied from a file of this repository (`omk_example_lua/` and `src/omk_example_ts/`; it is at `https://github.com/openmemorykit/omk-examples`). If something does not work, compare your file with the one in the repository.
+Every piece of code in this guide is copied from a file of this repository (`omk_example_lua/` and `src/omk_example_ts/`). The repository is at `https://github.com/openmemorykit/omk-examples`. If something does not work, compare your file with the one in the repository.
 
 ## What you build
 
@@ -43,7 +43,7 @@ For the complete contract, read [the specification](https://github.com/openmemor
 | Text length | Counted by `utf8.len`. | Counted by `length`. |
 | Global names | The only global created by the SDK is `OmkUi`. The example creates only `NotesExample`. | Modules: no global name. |
 
-About the text length: the kit counts text in UTF-16 units, as JavaScript does. `utf8.len` counts code points. They differ for characters outside the basic plane, such as most emoji: one emoji is 2 units for the kit and 1 for `utf8.len`. A title of one emoji and one letter passes the kit's rule "at least 3 characters" (2 + 1 units), but the Lua server counts 2 and refuses it. The server's answer wins, and the example shows the server's message under the field.
+About the text length: the kit counts text in UTF-16 units, as JavaScript does. `utf8.len` counts code points. They differ for characters outside the basic plane, such as most emoji: one emoji is 2 units for the kit and 1 for `utf8.len`. A title of one emoji and one letter passes the kit's rule "at least 3 characters" (2 + 1 units), but the Lua server counts 2 and refuses it. The server's answer wins, and the example shows the server's message under the field. The other way round, 40 emoji pass the Lua server (40 code points) but count 80 units for the kit, more than the 64 that the label of a list line can hold: the kit then refuses the list of that player. Only a forged request can send this, because the form stops at 40 units. The spec `accepts 40 emoji` in `notes_store_spec.lua` keeps this difference on purpose.
 
 **One SDK per resource.** Never load the Lua SDK and the TypeScript SDK in the same resource: both register the `omk_ui_reply` export (the one the kit calls to send replies), and the last one silently wins.
 
@@ -59,7 +59,7 @@ About the text length: the kit counts text in UTF-16 units, as JavaScript does. 
 | 8 | `client/notes_notify.lua` | `client/notes-notify.ts` |
 | 9 | `client/notes_prompt.lua`, `client/main.lua` | `client/notes-prompt.ts`, `client/main.ts` |
 
-The files call each other, so the resource starts working only when all of them exist, at the end of step 9. Create the files as you read, and start the resource at the end of step 9. Steps 10 to 12 explain behaviour that is already in the code.
+The files call each other, so the resource starts working only when all of them exist, at the end of step 9. Create the files as you read, and start the resource at the end of step 9. Check each file as soon as you write it: the end of step 2 gives the command. Steps 10 to 12 explain behaviour that is already in the code.
 
 ## Step 1: Install `omk_ui`
 
@@ -163,6 +163,11 @@ NotesExample = {
       server_did_not_answer = 'Server did not answer',
     },
 
+    note_count_text = function(count)
+      if count == 1 then return '1 note' end
+      return string.format('%d notes', count)
+    end,
+
     -- Same values as OmkUi.FormOutcome. The server has no SDK, so it needs its own copy.
     form_outcome = {
       Accepted = 'accepted',
@@ -212,7 +217,7 @@ Create `package.json`. The three blocks below are extracts of the example's `pac
 
 ```json
   "dependencies": {
-    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.3.1"
+    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.3.2"
   },
   "devDependencies": {
     "@citizenfx/client": "2.0.38781-1",
@@ -414,6 +419,10 @@ export interface DeleteNoteResult {
 }
 
 export const SERVER_DID_NOT_ANSWER = 'Server did not answer'
+
+export function noteCountText(count: number): string {
+  return count === 1 ? '1 note' : `${count} notes`
+}
 ```
 
 Run these commands in your project folder. Node does not need to be installed on your machine: Docker runs it. The image `node:22` has `git`, which npm needs to fetch the SDK. The first time, `install` writes `package-lock.json`; keep that file, and use `ci` afterwards. Run the build when all the files that your `main.ts` imports exist: for the example, at the end of step 9; for a menu of your own, as soon as your files are written.
@@ -428,6 +437,16 @@ The first command installs, the second installs from the lock file and builds `o
 
 `install` prints warnings: `gitignore-fallback`, and `install-scripts` about `esbuild` (a script that npm does not run unless you allow it). They are normal. The build works without that script, and you have nothing to approve.
 
+### Check as you go
+
+Do not wait for the end of step 9 to run something: after each file you write, run the check of your language. In Lua, the syntax check reads every `.lua` file of the folder, so it covers the files written so far. It runs in Docker, as root inside the container, because it installs the Lua package; it only reads your files. Replace `omk_example_lua` with the name of your folder.
+
+```sh
+docker run --rm -v "$PWD":/w:ro -w /w node:22-alpine sh -c 'apk add --no-cache lua5.4 > /dev/null && find omk_example_lua -name "*.lua" -print0 | xargs -0 -n1 luac5.4 -p'
+```
+
+In TypeScript, the build and the type check (the second and third commands above) have to wait for the end of step 9: the files import each other, so `tsc` reports the files of the next steps as missing until they all exist. The Lua check prints nothing when the files are correct.
+
 ## Step 3: Add an entry to the radial menu
 
 The radial menu is the entry point of every OMK menu: the player opens it with F1 (on a gamepad, by holding View) and picks an entry. A resource adds its entries with `addRadialEntry(entry, onSelect)`.
@@ -436,7 +455,7 @@ An entry has a `version` (always the contract version, `V1`), an `id`, a `label`
 
 A resource can add 2 entries. A wheel holds 8 in total, shared by all resources: beyond that the call is refused (`RadialFull`). When the player picks an entry, the kit first closes everything that is open. Then it waits up to one second, with nothing on screen, for your resource to open something. So answer quickly: open a panel at once, even with little data, and fill it later with `updatePanel` (step 10).
 
-The SDK keeps the entry. If `omk_ui` restarts and your resource does not declare the dependency, the SDK registers it again by itself. With the dependency, your resource stops with the kit (step 11).
+The SDK keeps the entry. Your resource declares the dependency (step 2), so it stops with the kit: after a restart of `omk_ui`, type `ensure <your resource>` and the entry is back (step 11). A resource without the dependency keeps running, and the SDK registers the entry again by itself.
 
 Lua, `omk_example_lua/client/notes_radial.lua`:
 
@@ -784,14 +803,14 @@ local function answer_player(answer)
     local player = source
     if math.type(request_id) ~= value_types.Integer then return end
     if math.type(player) ~= value_types.Integer or player <= 0 then return end
-    TriggerClientEvent(events.reply, player, request_id, answer(player, argument))
+    TriggerClientEvent(events.reply, player, request_id, answer(tostring(player), argument))
   end
 end
 
 on_net(events.list_notes, answer_player(function(owner) return store.list(owner) end))
 on_net(events.add_note, answer_player(function(owner, title) return store.add(owner, title) end))
 on_net(events.delete_note, answer_player(function(owner, note_id) return store.remove(owner, note_id) end))
-AddEventHandler(player_dropped_event, function() store.purge(source) end)
+AddEventHandler(player_dropped_event, function() store.purge(tostring(source)) end)
 ```
 
 TypeScript, `src/omk_example_ts/server/notes-store.ts`:
@@ -889,7 +908,7 @@ type Answer = (owner: string, argument: unknown) => unknown
 function answerPlayer(answer: Answer): (requestId: unknown, argument: unknown) => void {
   return (requestId, argument) => {
     const player = source
-    if (!Number.isInteger(requestId) || !Number.isInteger(player) || player <= 0) return
+    if (!Number.isSafeInteger(requestId) || !Number.isSafeInteger(player) || player <= 0) return
     emitNet(NotesEvent.Reply, player, requestId, answer(String(player), argument))
   }
 }
@@ -995,7 +1014,7 @@ local function list_panel(view, prompt_shown)
     kind = OmkUi.PanelKind.Menu,
     id = screen_ids.list,
     title = 'Notes',
-    subtitle = string.format('Page %d of %d, %d notes', view.page, page_count_of(view), #view.notes),
+    subtitle = string.format('Page %d of %d, %s', view.page, page_count_of(view), shared.note_count_text(#view.notes)),
     items = items,
   }
 end
@@ -1088,7 +1107,7 @@ import {
   type MenuPanel,
 } from '@openmemorykit/ui/contract'
 import type { UiClient } from '@openmemorykit/ui/sdk/core'
-import { NOTES_PER_PAGE, NotesId, type Note } from '../shared/notes-shared'
+import { NOTES_PER_PAGE, NotesId, noteCountText, type Note } from '../shared/notes-shared'
 import type { NoteDetail } from './note-detail'
 import type { NotesForm } from './notes-form'
 import { notifyServerDidNotAnswer } from './notes-notify'
@@ -1144,7 +1163,7 @@ function listPanel(view: ListView, promptShown: boolean): MenuPanel {
     kind: PanelKind.Menu,
     id: NotesId.List,
     title: 'Notes',
-    subtitle: `Page ${view.page} of ${pageCountOf(view)}, ${view.notes.length} notes`,
+    subtitle: `Page ${view.page} of ${pageCountOf(view)}, ${noteCountText(view.notes.length)}`,
     items: [
       { id: ListItemId.PromptToggle, kind: ItemKind.Toggle, label: 'Show prompt', value: promptShown },
       { id: ListItemId.Add, kind: ItemKind.Action, label: 'Add a note', icon: IconName.Plus, variant: ActionVariant.Primary },
@@ -1377,7 +1396,8 @@ The rules in the page are for the player's comfort, not for security: anyone can
 Lua, `omk_example_lua/client/notes_form.lua`:
 
 ```lua
--- The "Add a note" form. The server checks the title again and answers.
+-- The "Add a note" form. Its rules are a comfort for the player: a client can
+-- send anything, so the server checks the title again and answers.
 local shared = NotesExample.notes_shared
 local screen_ids = shared.screen_ids
 local limits = shared.limits
@@ -1686,7 +1706,7 @@ The example keeps the call in one small file because several screens use it.
 Lua, `omk_example_lua/client/notes_notify.lua`:
 
 ```lua
--- The two notifications several screens send.
+-- Several screens send these two notifications, so they are written once here.
 local shared = NotesExample.notes_shared
 
 local function notify_title(tone, title)
@@ -1725,14 +1745,15 @@ export function notifyServerDidNotAnswer(ui: UiClient): void {
 
 Only one prompt is visible at a time: the last one shown. A resource can have 4. `hidePrompt(promptId)` removes it.
 
-`onComplete` runs each time the player completes the prompt, as long as the prompt is shown. Call `hidePrompt` to stop it. In the example, switching "Show prompt" off does this.
+`onComplete` runs each time the player completes the prompt, as long as the prompt is shown. Call `hidePrompt` to stop it. In the example, switching "Show prompt" off does this. The example keeps the switch on only when the kit accepted the prompt: if `showPrompt` is refused (`QuotaExceeded`, for example), the switch stays off.
 
 Lua, `omk_example_lua/client/notes_prompt.lua`:
 
 ```lua
 -- The "Hold [E]: count notes" prompt. It stays on screen after the menu is
 -- closed, until the player turns it off in the list.
-local screen_ids = NotesExample.notes_shared.screen_ids
+local shared = NotesExample.notes_shared
+local screen_ids = shared.screen_ids
 local notes_notify = NotesExample.notes_notify
 
 local count_notes_prompt = {
@@ -1744,26 +1765,22 @@ local count_notes_prompt = {
 
 local prompt_shown = false
 
-local function count_title(count)
-  if count == 1 then return '1 note' end
-  return string.format('%d notes', count)
-end
-
 local function count_notes()
   local result = NotesExample.notes_server_link.list_notes()
   if result == nil then
     notes_notify.notify_server_did_not_answer()
   else
-    notes_notify.notify_title(OmkUi.NotificationTone.Info, count_title(#result.notes))
+    notes_notify.notify_title(OmkUi.NotificationTone.Info, shared.note_count_text(#result.notes))
   end
 end
 
 local function set_shown(shown)
-  prompt_shown = shown
-  if prompt_shown then
-    OmkUi.showPrompt(count_notes_prompt, count_notes)
+  if shown then
+    local result = OmkUi.showPrompt(count_notes_prompt, count_notes)
+    prompt_shown = result.status == OmkUi.CallStatus.Done
   else
     OmkUi.hidePrompt(screen_ids.prompt)
+    prompt_shown = false
   end
 end
 
@@ -1776,9 +1793,9 @@ NotesExample.notes_prompt = {
 TypeScript, `src/omk_example_ts/client/notes-prompt.ts`:
 
 ```ts
-import { ContractVersion, NotificationTone, PromptMode, type Prompt } from '@openmemorykit/ui/contract'
+import { CallStatus, ContractVersion, NotificationTone, PromptMode, type Prompt } from '@openmemorykit/ui/contract'
 import type { UiClient } from '@openmemorykit/ui/sdk/core'
-import { NotesId } from '../shared/notes-shared'
+import { NotesId, noteCountText } from '../shared/notes-shared'
 import { notifyServerDidNotAnswer, notifyTitle } from './notes-notify'
 import type { NotesServerLink } from './notes-server-link'
 
@@ -1794,25 +1811,25 @@ const COUNT_NOTES_PROMPT: Prompt = {
   mode: PromptMode.Hold,
 }
 
-function countTitle(count: number): string {
-  return count === 1 ? '1 note' : `${count} notes`
-}
-
 export function createNotesPrompt(ui: UiClient, link: NotesServerLink): NotesPrompt {
-  let shown = false
+  let promptShown = false
 
   async function countNotes(): Promise<void> {
     const result = await link.listNotes()
     if (result === undefined) notifyServerDidNotAnswer(ui)
-    else notifyTitle(ui, NotificationTone.Info, countTitle(result.notes.length))
+    else notifyTitle(ui, NotificationTone.Info, noteCountText(result.notes.length))
   }
 
   return {
-    isShown: () => shown,
-    setShown(nextShown) {
-      shown = nextShown
-      if (shown) ui.showPrompt(COUNT_NOTES_PROMPT, () => void countNotes())
-      else ui.hidePrompt(NotesId.Prompt)
+    isShown: () => promptShown,
+    setShown(shown) {
+      if (shown) {
+        const result = ui.showPrompt(COUNT_NOTES_PROMPT, () => void countNotes())
+        promptShown = result.status === CallStatus.Done
+      } else {
+        ui.hidePrompt(NotesId.Prompt)
+        promptShown = false
+      }
     },
   }
 }
@@ -2041,11 +2058,12 @@ Lua, `omk_example_lua/client/notes_prompt.lua`:
 
 ```lua
 local function set_shown(shown)
-  prompt_shown = shown
-  if prompt_shown then
-    OmkUi.showPrompt(count_notes_prompt, count_notes)
+  if shown then
+    local result = OmkUi.showPrompt(count_notes_prompt, count_notes)
+    prompt_shown = result.status == OmkUi.CallStatus.Done
   else
     OmkUi.hidePrompt(screen_ids.prompt)
+    prompt_shown = false
   end
 end
 ```
@@ -2053,9 +2071,13 @@ end
 TypeScript, `src/omk_example_ts/client/notes-prompt.ts`:
 
 ```ts
-      shown = nextShown
-      if (shown) ui.showPrompt(COUNT_NOTES_PROMPT, () => void countNotes())
-      else ui.hidePrompt(NotesId.Prompt)
+      if (shown) {
+        const result = ui.showPrompt(COUNT_NOTES_PROMPT, () => void countNotes())
+        promptShown = result.status === CallStatus.Done
+      } else {
+        ui.hidePrompt(NotesId.Prompt)
+        promptShown = false
+      }
     },
   }
 ```
@@ -2149,7 +2171,7 @@ A line `forgedCall` means that another resource tried to call your SDK's export,
 
 ## Test your own resource
 
-Both examples have fake kits so that your code can be tested without the game. They check what you send, like the kit does (the TypeScript one with the kit's own schemas; the Lua one with `test/support/contract_check.lua`), and let a test play what the kit sends back: a selection, a form submit, a close. They do not play the kit's own rules (a refusal for `Occupied`, for example): test those by reading a real kit's refusals, step 12.
+Both examples have fake kits so that your code can be tested without the game. They check what you send, like the kit does (the TypeScript one with the kit's own schemas; the Lua one with `test/support/contract_check.lua`), and let a test play what the kit sends back: a selection, a form submit, a close. They do not decide a refusal by themselves (`Occupied` depends on what is on screen): you tell the fake which refusal to answer, `result_by_call_name` in Lua and `resultByCallName` in TypeScript, and test what your code does with it. Read a real kit's refusals in step 12.
 
 Lua: a spec for your resource needs five files, with this layout. Start `busted` from the project folder: `require('test.support.fivem_fake')` finds the files from there, so keep these paths.
 
@@ -2328,7 +2350,7 @@ docker build -q -t omk-lua-test -f "$EXAMPLES/tools/lua-test.Dockerfile" "$EXAMP
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":"$PWD":ro -w "$PWD" omk-lua-test busted --lpath='./?.lua' --pattern=_spec test
 ```
 
-TypeScript: copy `test/support/fake-ui-client.ts` into your project and install `vitest`. `createFakeUiClient()` returns a client that records every call (`callsNamed('addRadialEntry')`) and lets a test play the kit: `selectRadial`, `select`, `change`, `submit`, `closeFromKit`, `completePrompt`. A test, `test/omk_example_ts/notes-radial.test.ts`:
+TypeScript: copy `test/support/fake-ui-client.ts` into your project and install `vitest`. `createFakeUiClient()` returns a client that records every call (`callsNamed('addRadialEntry')`) and lets a test play the kit: `selectRadial`, `select`, `change`, `submit`, `closeFromKit`, `completePrompt`. To test a refusal, write `ui.resultByCallName.set('openMenu', refusedCall([{ path: 'panel', code: ContractErrorCode.Occupied }]))`: every later call of that name returns this result (`refusedCall` and `ContractErrorCode` come from `@openmemorykit/ui/contract`). `ui.versionAnswer` is what `ui.version()` returns: the kit's answer by default, `null` for a kit that does not answer. A test, `test/omk_example_ts/notes-radial.test.ts`:
 
 ```ts
 import { IconName } from '@openmemorykit/ui/contract'
@@ -2429,3 +2451,5 @@ A vocabulary is a closed list of values. In Lua they are tables of `OmkUi` (`Omk
 - [The specification](https://github.com/openmemorykit/omk/blob/main/docs/specs/2026-11-25-kit-nui-design.md): the full contract (4.2), the checks (4.4), the API (4.5) and the SDK (4.6), the keys (5), the console commands (7.3).
 - [`omk_ui`](https://github.com/openmemorykit/omk_ui#readme): installation, settings, console commands and the Lua SDK.
 - [`omk-ui-sdk`](https://github.com/openmemorykit/omk-ui-sdk#readme): the contract, the validation and the TypeScript SDK.
+
+When your resource outgrows these flat examples, read [`omk_access`](https://github.com/openmemorykit/omk_access), the whitelist of OMK. It is written in layers: the rules in one folder, the use cases in another, the adapters to FiveM and to the kit in a third, and one file that wires them together.

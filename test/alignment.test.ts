@@ -84,6 +84,16 @@ function textsIn(code: string): string[] {
   return [...found].sort()
 }
 
+const VOCABULARY_MEMBER = /\b(?:ActionVariant|CallStatus|CloseReason|ContractVersion|IconName|ItemKind|NotificationTone|PanelKind|PromptMode)\.\w+/g
+const VALUE_SHAPES: ReadonlySet<string> = new Set(['note.', '#', '/'])
+
+const vocabularyMembersIn = (code: string): string[] => [...code.matchAll(VOCABULARY_MEMBER)].map((match) => match[0]).sort()
+
+function valueShapesIn(code: string): string[] {
+  const literals = [...code.matchAll(TEXT_LITERAL)].map((match) => (match[1] ?? match[2] ?? '').replace(PLACEHOLDER, ''))
+  return literals.filter((literal) => VALUE_SHAPES.has(literal)).sort()
+}
+
 const withoutLuaComments = (code: string): string => code.replace(/--[^\n]*/g, '')
 
 function manifestFields(source: string): Table {
@@ -150,8 +160,24 @@ describe.each(CODE_FILES)('alignment: $side/$file', ({ side, file }) => {
     expect(textsIn(withoutLuaComments(luaCode))).toEqual(textsIn(tsCode))
   })
 
+  it('uses the same members of the kit vocabularies, as many times', () => {
+    expect(vocabularyMembersIn(withoutLuaComments(luaCode))).toEqual(vocabularyMembersIn(tsCode))
+  })
+
+  it('writes the values of the lines the same way: the note.<id> ids, the #<id> values, the <page>/<count> values', () => {
+    expect(valueShapesIn(withoutLuaComments(luaCode))).toEqual(valueShapesIn(tsCode))
+  })
+
   it('has the same public names, camelCase against snake_case', () => {
     expect(luaPublicNames(luaCode, file)).toEqual(tsPublicNames(tsCode, file))
+  })
+})
+
+describe('alignment: what the comparisons look for', () => {
+  it('finds the value shapes and the vocabulary members of the list, so that no comparison is empty', () => {
+    const listCode = tsSource('client', 'notes-list')
+    expect(valueShapesIn(listCode)).toEqual(['#', '/', 'note.'])
+    expect(vocabularyMembersIn(listCode)).toContain('ItemKind.Link')
   })
 })
 
