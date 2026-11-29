@@ -445,7 +445,7 @@ Do not wait for the end of step 9 to run something: after each file you write, r
 docker run --rm -v "$PWD":/w:ro -w /w node:22-alpine sh -c 'apk add --no-cache lua5.4 > /dev/null && find omk_example_lua -name "*.lua" -print0 | xargs -0 -n1 luac5.4 -p'
 ```
 
-In TypeScript, the build has to wait for `main.ts` (step 9), but the third command above, the type check, already reads the files that exist: run it now, then after each file. Both checks print nothing when the files are correct.
+In TypeScript, the build and the type check (the second and third commands above) have to wait for the end of step 9: the files import each other, so `tsc` reports the files of the next steps as missing until they all exist. The Lua check prints nothing when the files are correct.
 
 ## Step 3: Add an entry to the radial menu
 
@@ -2452,4 +2452,4 @@ A vocabulary is a closed list of values. In Lua they are tables of `OmkUi` (`Omk
 - [`omk_ui`](https://github.com/openmemorykit/omk_ui#readme): installation, settings, console commands and the Lua SDK.
 - [`omk-ui-sdk`](https://github.com/openmemorykit/omk-ui-sdk#readme): the contract, the validation and the TypeScript SDK.
 
-When your resource outgrows these flat examples, read [`omk_access`](https://github.com/openmemorykit/omk_access#readme), the whitelist of OMK. It is written in layers: the rules in one folder, the use cases in another, the adapters to FiveM and to the kit in a third, and one file that wires them together.
+When your resource outgrows these flat examples, read [`omk_access`](https://github.com/openmemorykit/omk_access), the whitelist of OMK. It is written in layers: the rules in one folder, the use cases in another, the adapters to FiveM and to the kit in a third, and one file that wires them together.

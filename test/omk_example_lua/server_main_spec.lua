@@ -87,8 +87,9 @@ describe('server/main.lua', function()
 
     assert.equal(0, #world.sent_to_client)
     assert.same({}, store.list('').notes)
-    assert.same({}, store.list(0).notes)
-    assert.same({}, store.list(-1).notes)
+    assert.same({}, store.list('1.5').notes)
+    assert.same({}, store.list('0').notes)
+    assert.same({}, store.list('-1').notes)
   end)
 
   it('ignores a request whose id is not an integer', function()
