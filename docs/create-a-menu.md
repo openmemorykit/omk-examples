@@ -212,7 +212,7 @@ Create `package.json`. The three blocks below are extracts of the example's `pac
 
 ```json
   "dependencies": {
-    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.3.0"
+    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.3.1"
   },
   "devDependencies": {
     "@citizenfx/client": "2.0.38781-1",
@@ -1725,7 +1725,7 @@ export function notifyServerDidNotAnswer(ui: UiClient): void {
 
 Only one prompt is visible at a time: the last one shown. A resource can have 4. `hidePrompt(promptId)` removes it.
 
-The handler of a prompt runs for one completion. After it ran, the SDK forgets it, and a second completion of the same prompt only prints a warning (`unknownTarget`). To count again, call `showPrompt` again. In the example, the switch in the list does this: switching it off and on shows the prompt again.
+`onComplete` runs each time the player completes the prompt, as long as the prompt is shown. Call `hidePrompt` to stop it.
 
 Lua, `omk_example_lua/client/notes_prompt.lua`:
 
@@ -2127,7 +2127,7 @@ The SDK prints `[omk_ui sdk] <kind>: <detail>` (in English) when something is wr
 | Kind | Meaning |
 |---|---|
 | `invalidReply` | The kit sent a reply the SDK could not read. It is ignored. |
-| `unknownTarget` | A reply arrived for a handler that does not exist any more (a panel closed, a prompt already completed). It is ignored. |
+| `unknownTarget` | A reply arrived for a handler that does not exist any more (a panel closed, a prompt that was hidden). It is ignored. |
 | `submitFailed` | `onSubmit` failed or returned something that is not a `FormResult`. The player sees a generic refusal. |
 | `callRefused` | A call the SDK made for you was refused: a confirmation, the answer to a form, or a radial entry registered again. |
 | `invalidCallResult` | The kit's answer to a call could not be read. |
@@ -2375,7 +2375,7 @@ Every function of the SDK, in Lua and in TypeScript. They have the same names.
 | `notify(notification)` | Shows a notification. | `CallResult` | none |
 | `addRadialEntry(entry, onSelect)` | Adds an entry to the radial menu. | `CallResult` | `onSelect(childId)` |
 | `removeRadialEntry(entryId)` | Removes your radial entry. | `CallResult` | none |
-| `showPrompt(prompt, onComplete)` | Shows a prompt. | `CallResult` | `onComplete()`, once |
+| `showPrompt(prompt, onComplete)` | Shows a prompt. | `CallResult` | `onComplete()`, at each completion |
 | `hidePrompt(promptId)` | Hides your prompt. | `CallResult` | none |
 | `version()` | Asks the kit for its versions. | `{ kit, contract }`, or `nil` / `null` when the kit does not answer. `contract` is a list of the contract versions the kit knows. | none |
 

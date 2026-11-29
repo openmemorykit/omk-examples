@@ -212,7 +212,7 @@ Crée `package.json`. Les trois blocs ci-dessous sont des extraits du `package.j
 
 ```json
   "dependencies": {
-    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.3.0"
+    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.3.1"
   },
   "devDependencies": {
     "@citizenfx/client": "2.0.38781-1",
@@ -1725,7 +1725,7 @@ export function notifyServerDidNotAnswer(ui: UiClient): void {
 
 Une seule invite est visible à la fois : la dernière montrée. Une ressource peut en avoir 4. `hidePrompt(promptId)` la retire.
 
-Le gestionnaire d'une invite sert pour une seule fin de maintien. Après son exécution, le SDK l'oublie, et une seconde fin de maintien de la même invite n'écrit qu'un avertissement (`unknownTarget`). Pour compter de nouveau, appelle `showPrompt` de nouveau. Dans l'exemple, l'interrupteur de la liste le fait : l'éteindre puis le rallumer montre l'invite de nouveau.
+`onComplete` tourne à chaque fois que le joueur termine le maintien, tant que l'invite est affichée. Appelle `hidePrompt` pour l'arrêter.
 
 Lua, `omk_example_lua/client/notes_prompt.lua` :
 
@@ -2127,7 +2127,7 @@ Le SDK écrit `[omk_ui sdk] <kind>: <detail>` (en anglais) quand quelque chose n
 | Genre | Sens |
 |---|---|
 | `invalidReply` | Le kit a envoyé une réponse que le SDK n'a pas pu lire. Elle est ignorée. |
-| `unknownTarget` | Une réponse est arrivée pour un gestionnaire qui n'existe plus (un panneau fermé, une invite déjà terminée). Elle est ignorée. |
+| `unknownTarget` | Une réponse est arrivée pour un gestionnaire qui n'existe plus (un panneau fermé, une invite masquée). Elle est ignorée. |
 | `submitFailed` | `onSubmit` a échoué ou n'a pas rendu un `FormResult`. Le joueur voit un refus générique. |
 | `callRefused` | Un appel que le SDK a fait pour toi a été refusé : une confirmation, la réponse d'un formulaire, ou une entrée radiale enregistrée de nouveau. |
 | `invalidCallResult` | La réponse du kit à un appel n'a pas pu être lue. |
@@ -2375,7 +2375,7 @@ Chaque fonction du SDK, en Lua et en TypeScript. Elles ont les mêmes noms.
 | `notify(notification)` | Affiche une notification. | `CallResult` | aucun |
 | `addRadialEntry(entry, onSelect)` | Ajoute une entrée au menu radial. | `CallResult` | `onSelect(childId)` |
 | `removeRadialEntry(entryId)` | Retire ton entrée radiale. | `CallResult` | aucun |
-| `showPrompt(prompt, onComplete)` | Affiche une invite. | `CallResult` | `onComplete()`, une seule fois |
+| `showPrompt(prompt, onComplete)` | Affiche une invite. | `CallResult` | `onComplete()`, à chaque fin de maintien |
 | `hidePrompt(promptId)` | Cache ton invite. | `CallResult` | aucun |
 | `version()` | Demande ses versions au kit. | `{ kit, contract }`, ou `nil` / `null` quand le kit ne répond pas. `contract` est la liste des versions du contrat que le kit connaît. | aucun |
 

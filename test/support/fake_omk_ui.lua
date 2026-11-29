@@ -312,7 +312,6 @@ function fake_omk_ui.new(world)
   function control.complete_prompt(prompt_id)
     local handler = control.complete_handler_by_prompt_id[prompt_id]
     if not handler then error(missing_handler_message('prompt', prompt_id, 'onComplete'), 2) end
-    control.complete_handler_by_prompt_id[prompt_id] = nil
     world.CreateThread(function() handler() end)
   end
 
