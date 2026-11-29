@@ -2149,7 +2149,7 @@ Une ligne `forgedCall` veut dire qu'une autre ressource a tenté d'appeler l'exp
 
 ## Tester ta propre ressource
 
-Les deux exemples ont de faux kits pour que ton code se teste sans le jeu. Ils vérifient ce que tu envoies, comme le kit (celui de TypeScript avec les schémas du kit lui-même ; celui de Lua avec `test/support/contract_check.lua`), et laissent un test jouer ce que le kit renvoie : une sélection, un envoi de formulaire, une fermeture. Ils ne jouent pas les règles propres au kit (un refus `Occupied`, par exemple) : teste-les en lisant les refus d'un vrai kit, étape 12.
+Les deux exemples ont de faux kits pour que ton code se teste sans le jeu. Ils vérifient ce que tu envoies, comme le kit (celui de TypeScript avec les schémas du kit lui-même ; celui de Lua avec `test/support/contract_check.lua`), et laissent un test jouer ce que le kit renvoie : une sélection, un envoi de formulaire, une fermeture. Ils ne décident pas d'un refus eux-mêmes (`Occupied` dépend de ce qui est à l'écran) : tu dis au faux quel refus répondre, `result_by_call_name` en Lua et `resultByCallName` en TypeScript, et tu testes ce que fait ton code. Les refus d'un vrai kit sont à lire à l'étape 12.
 
 Lua : un spec pour ta ressource demande cinq fichiers, avec cette organisation. Lance `busted` depuis le dossier du projet : `require('test.support.fivem_fake')` trouve les fichiers à partir de là, donc garde ces chemins.
 
@@ -2328,7 +2328,7 @@ docker build -q -t omk-lua-test -f "$EXAMPLES/tools/lua-test.Dockerfile" "$EXAMP
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":"$PWD":ro -w "$PWD" omk-lua-test busted --lpath='./?.lua' --pattern=_spec test
 ```
 
-TypeScript : copie `test/support/fake-ui-client.ts` dans ton projet et installe `vitest`. `createFakeUiClient()` rend un client qui enregistre chaque appel (`callsNamed('addRadialEntry')`) et laisse un test jouer le kit : `selectRadial`, `select`, `change`, `submit`, `closeFromKit`, `completePrompt`. Un test, `test/omk_example_ts/notes-radial.test.ts` :
+TypeScript : copie `test/support/fake-ui-client.ts` dans ton projet et installe `vitest`. `createFakeUiClient()` rend un client qui enregistre chaque appel (`callsNamed('addRadialEntry')`) et laisse un test jouer le kit : `selectRadial`, `select`, `change`, `submit`, `closeFromKit`, `completePrompt`. Pour tester un refus, écris `ui.resultByCallName.set('openMenu', refusedCall([{ path: 'panel', code: ContractErrorCode.Occupied }]))` : chaque appel suivant de ce nom rend ce résultat (`refusedCall` et `ContractErrorCode` viennent de `@openmemorykit/ui/contract`). `ui.versionAnswer` est ce que rend `ui.version()` : la réponse du kit par défaut, `null` pour un kit qui ne répond pas. Un test, `test/omk_example_ts/notes-radial.test.ts` :
 
 ```ts
 import { IconName } from '@openmemorykit/ui/contract'

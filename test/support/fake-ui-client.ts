@@ -7,6 +7,7 @@ import {
   PanelSchema,
   PromptSchema,
   RadialEntrySchema,
+  ContractVersion,
   type CallResult,
   type CloseReason,
   type FieldValue,
@@ -25,6 +26,8 @@ export interface FakeUiClient extends UiClient {
   readonly calls: RecordedCall[]
   callsNamed(name: keyof UiClient): RecordedCall[]
   confirmAnswer: boolean
+  readonly resultByCallName: Map<keyof UiClient, CallResult>
+  versionAnswer: ReturnType<UiClient['version']>
   select(panelId: string, itemId: string): void
   change(panelId: string, itemId: string, value: FieldValue): void
   submit(panelId: string, values: Readonly<Record<string, FieldValue>>): Promise<FormResult>
@@ -32,6 +35,8 @@ export interface FakeUiClient extends UiClient {
   selectRadial(entryId: string, childId?: string): void
   completePrompt(promptId: string): void
 }
+
+const KIT_VERSION_ANSWERED_BY_DEFAULT = '0.4.0'
 
 type OpenHandlers = PanelHandlers & Partial<FormHandlers>
 
@@ -45,10 +50,11 @@ export function createFakeUiClient(): FakeUiClient {
   const panels = new Map<string, OpenHandlers>()
   const radials = new Map<string, (childId: string | undefined) => void>()
   const prompts = new Map<string, () => void>()
+  const resultByCallName = new Map<keyof UiClient, CallResult>()
 
   function record(name: keyof UiClient, ...args: unknown[]): CallResult {
     calls.push({ name, args })
-    return CALL_DONE
+    return resultByCallName.get(name) ?? CALL_DONE
   }
 
   function handlersOf(panelId: string): OpenHandlers {
@@ -61,6 +67,8 @@ export function createFakeUiClient(): FakeUiClient {
     calls,
     callsNamed: (name) => calls.filter((call) => call.name === name),
     confirmAnswer: true,
+    resultByCallName,
+    versionAnswer: { kit: KIT_VERSION_ANSWERED_BY_DEFAULT, contract: [ContractVersion.V1] },
     openMenu(panel, handlers) {
       checked(MenuPanelSchema, panel)
       panels.set(panel.id, handlers)
@@ -108,7 +116,7 @@ export function createFakeUiClient(): FakeUiClient {
       prompts.delete(promptId)
       return record('hidePrompt', promptId)
     },
-    version: () => null,
+    version: () => fake.versionAnswer,
     select: (panelId, itemId) => handlersOf(panelId).onSelect?.(itemId),
     change: (panelId, itemId, value) => handlersOf(panelId).onChange?.(itemId, value),
     submit(panelId, values) {

@@ -2149,7 +2149,7 @@ A line `forgedCall` means that another resource tried to call your SDK's export,
 
 ## Test your own resource
 
-Both examples have fake kits so that your code can be tested without the game. They check what you send, like the kit does (the TypeScript one with the kit's own schemas; the Lua one with `test/support/contract_check.lua`), and let a test play what the kit sends back: a selection, a form submit, a close. They do not play the kit's own rules (a refusal for `Occupied`, for example): test those by reading a real kit's refusals, step 12.
+Both examples have fake kits so that your code can be tested without the game. They check what you send, like the kit does (the TypeScript one with the kit's own schemas; the Lua one with `test/support/contract_check.lua`), and let a test play what the kit sends back: a selection, a form submit, a close. They do not decide a refusal by themselves (`Occupied` depends on what is on screen): you tell the fake which refusal to answer, `result_by_call_name` in Lua and `resultByCallName` in TypeScript, and test what your code does with it. Read a real kit's refusals in step 12.
 
 Lua: a spec for your resource needs five files, with this layout. Start `busted` from the project folder: `require('test.support.fivem_fake')` finds the files from there, so keep these paths.
 
@@ -2328,7 +2328,7 @@ docker build -q -t omk-lua-test -f "$EXAMPLES/tools/lua-test.Dockerfile" "$EXAMP
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":"$PWD":ro -w "$PWD" omk-lua-test busted --lpath='./?.lua' --pattern=_spec test
 ```
 
-TypeScript: copy `test/support/fake-ui-client.ts` into your project and install `vitest`. `createFakeUiClient()` returns a client that records every call (`callsNamed('addRadialEntry')`) and lets a test play the kit: `selectRadial`, `select`, `change`, `submit`, `closeFromKit`, `completePrompt`. A test, `test/omk_example_ts/notes-radial.test.ts`:
+TypeScript: copy `test/support/fake-ui-client.ts` into your project and install `vitest`. `createFakeUiClient()` returns a client that records every call (`callsNamed('addRadialEntry')`) and lets a test play the kit: `selectRadial`, `select`, `change`, `submit`, `closeFromKit`, `completePrompt`. To test a refusal, write `ui.resultByCallName.set('openMenu', refusedCall([{ path: 'panel', code: ContractErrorCode.Occupied }]))`: every later call of that name returns this result (`refusedCall` and `ContractErrorCode` come from `@openmemorykit/ui/contract`). `ui.versionAnswer` is what `ui.version()` returns: the kit's answer by default, `null` for a kit that does not answer. A test, `test/omk_example_ts/notes-radial.test.ts`:
 
 ```ts
 import { IconName } from '@openmemorykit/ui/contract'
