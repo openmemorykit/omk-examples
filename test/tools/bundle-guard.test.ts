@@ -28,6 +28,12 @@ describe('tools/bundle-guard: one script of dist', () => {
     expect(bundleProblems(wrapped('"@citizenfx/client";'), side)).toContain('@citizenfx package')
   })
 
+  it.each(['client', 'server'])('refuses TextEncoder and TextDecoder in the %s script', (side) => {
+    expect(bundleProblems(wrapped('new TextEncoder();'), side)).toContain('TextEncoder or TextDecoder')
+    expect(bundleProblems(wrapped('new TextDecoder();'), side)).toContain('TextEncoder or TextDecoder')
+    expect(bundleProblems(wrapped('var MyTextEncoderLike=1;'), side)).not.toContain('TextEncoder or TextDecoder')
+  })
+
   it('refuses require() and the commonjs wrapper in the client only', () => {
     expect(bundleProblems(wrapped('require("x");'), 'client')).toContain('require()')
     expect(bundleProblems(wrapped('var a=__commonJS({});'), 'client')).toContain('commonjs wrapper')

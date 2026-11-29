@@ -7,6 +7,7 @@ export const CLIENT_BUNDLE_MIN_CHARS = 20_000
 const FUNCTION_WRAPPER = /^("use strict";)?\(\(\)=>\{[\s\S]*\}\)\(\);?\s*$/
 const MODULE_SYNTAX = /(^|[;}\n])(import|export)[\s{*"']/
 const REQUIRE_CALL = /\brequire\(/
+const TEXT_CODEC = /\bText(En|De)coder\b/
 const VALIBOT_MARKER = '~standard'
 const FILE_BY_SIDE = { client: 'client.js', server: 'server.js' }
 
@@ -14,6 +15,7 @@ const EVERY_SCRIPT = [
   { problem: 'not wrapped in a function', found: (code) => !FUNCTION_WRAPPER.test(code) },
   { problem: 'module syntax', found: (code) => MODULE_SYNTAX.test(code) },
   { problem: '@citizenfx package', found: (code) => code.includes('@citizenfx') },
+  { problem: 'TextEncoder or TextDecoder', found: (code) => TEXT_CODEC.test(code) },
 ]
 const RULES_BY_SIDE = {
   client: [
