@@ -2,7 +2,7 @@ import { existsSync, lstatSync, mkdirSync, realpathSync, renameSync, rmSync, wri
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { collectFiles } from './collect-files.mjs'
 import { isMainModule } from './main-module.mjs'
-import { collectDeliveredEntries, FOLDER as TYPESCRIPT_FOLDER } from './release.mjs'
+import { collectDeliveredEntries, TYPESCRIPT } from './release.mjs'
 
 const LUA_FOLDER = 'omk_example_lua'
 const USAGE = 'usage : node tools/export-build.mjs <destination>'
@@ -40,7 +40,7 @@ function checkDestination(root, destination, folders) {
 
 // The TypeScript resource is checked like the release archive; the Lua resource has no build step and is copied as it stands.
 function entriesToExport(root) {
-  const exported = [{ folder: TYPESCRIPT_FOLDER, entries: collectDeliveredEntries(root) }]
+  const exported = [{ folder: TYPESCRIPT.folder, entries: collectDeliveredEntries(root, TYPESCRIPT) }]
   const luaPath = join(root, LUA_FOLDER)
   if (existsSync(luaPath)) exported.push({ folder: LUA_FOLDER, entries: collectFiles(luaPath) })
   return exported

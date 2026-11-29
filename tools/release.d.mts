@@ -1,9 +1,16 @@
-export const FOLDER: string
+export interface Resource {
+  readonly folder: string
+  readonly required: readonly string[]
+  readonly delivered: readonly RegExp[]
+}
 export interface DeliveredEntry {
   readonly path: string
   readonly data: Buffer
 }
-export function archiveName(version: string): string
-export function collectDeliveredEntries(root: string): DeliveredEntry[]
-export function buildArchive(root: string): Buffer
-export function isDelivered(path: string): boolean
+export const TYPESCRIPT: Resource
+export const LUA: Resource
+export const RESOURCES: readonly Resource[]
+export function archiveName(resource: Resource, version: string): string
+export function collectDeliveredEntries(root: string, resource: Resource): DeliveredEntry[]
+export function buildArchive(root: string, resource: Resource): Buffer
+export function isDelivered(resource: Resource, path: string): boolean

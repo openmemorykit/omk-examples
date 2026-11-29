@@ -5,10 +5,7 @@ import { isMainModule } from './main-module.mjs'
 import { manifestFileEntries } from './manifest-files.mjs'
 import { createZip } from './zip.mjs'
 
-export const FOLDER = 'omk_example_ts'
 const OUTPUT = 'release'
-const REQUIRED = ['fxmanifest.lua', 'dist/client.js', 'dist/server.js']
-const DELIVERED = [/^fxmanifest\.lua$/, /^dist\/(client|server)\.js$/]
 const ROOT_FILES = ['LICENSE']
 const MANIFEST = 'fxmanifest.lua'
 const REGEXP_CHARACTERS = /[.+?^${}()|[\]\\]/g
@@ -16,8 +13,21 @@ const WILDCARDS = /\*\*|\*/g
 const WILDCARD_PATTERN = { '**': '.*', '*': '[^/]*' }
 const WILDCARD_MARK = '*'
 
-export function isDelivered(path) {
-  return DELIVERED.some((pattern) => pattern.test(path))
+// One entry per resource: `required` files must exist, `delivered` patterns say which files go into the archive.
+export const TYPESCRIPT = {
+  folder: 'omk_example_ts',
+  required: ['fxmanifest.lua', 'dist/client.js', 'dist/server.js'],
+  delivered: [/^fxmanifest\.lua$/, /^dist\/(client|server)\.js$/],
+}
+export const LUA = {
+  folder: 'omk_example_lua',
+  required: ['fxmanifest.lua'],
+  delivered: [/^fxmanifest\.lua$/, /^(client|server|shared)\/[^/]+\.lua$/],
+}
+export const RESOURCES = [TYPESCRIPT, LUA]
+
+export function isDelivered(resource, path) {
+  return resource.delivered.some((pattern) => pattern.test(path))
 }
 
 function manifestPattern(entry) {
@@ -25,45 +35,47 @@ function manifestPattern(entry) {
   return new RegExp(`^${escaped.replace(WILDCARDS, (wildcard) => WILDCARD_PATTERN[wildcard])}$`)
 }
 
-function missingFromArchive(entry, onDisk) {
-  if (!entry.includes(WILDCARD_MARK)) return onDisk.some((file) => file.path === entry && isDelivered(entry)) ? [] : [entry]
+function missingFromArchive(resource, entry, onDisk) {
+  if (!entry.includes(WILDCARD_MARK)) return onDisk.some((file) => file.path === entry && isDelivered(resource, entry)) ? [] : [entry]
   const pattern = manifestPattern(entry)
-  return onDisk.filter((file) => pattern.test(file.path) && !isDelivered(file.path)).map((file) => file.path)
+  return onDisk.filter((file) => pattern.test(file.path) && !isDelivered(resource, file.path)).map((file) => file.path)
 }
 
-function checkManifestFiles(manifest, onDisk) {
-  const missing = manifestFileEntries(manifest).flatMap((entry) => missingFromArchive(entry, onDisk).map((path) => ({ path, entry })))
+function checkManifestFiles(resource, manifest, onDisk) {
+  const missing = manifestFileEntries(manifest).flatMap((entry) => missingFromArchive(resource, entry, onDisk).map((path) => ({ path, entry })))
   const [first] = missing
-  if (first !== undefined) throw new Error(`${FOLDER}/${first.path} : nommé par le manifeste (${first.entry}), absent de l'archive : lance npm run build ou ajoute-le à DELIVERED`)
+  if (first !== undefined) throw new Error(`${resource.folder}/${first.path} : nommé par le manifeste (${first.entry}), absent de l'archive : lance npm run build ou ajoute-le à \`delivered\` de tools/release.mjs`)
 }
 
-export function archiveName(version) {
-  return `${FOLDER}-${version}.zip`
+export function archiveName(resource, version) {
+  return `${resource.folder}-${version}.zip`
 }
 
 // The files of the delivered folder, relative to it, with the licence file at its root.
-export function collectDeliveredEntries(root) {
-  const onDisk = collectFiles(join(root, FOLDER))
-  const delivered = onDisk.filter((file) => isDelivered(file.path))
-  for (const required of REQUIRED) {
-    if (!delivered.some((file) => file.path === required)) throw new Error(`${FOLDER}/${required} absent : lance npm run build`)
+export function collectDeliveredEntries(root, resource) {
+  const onDisk = collectFiles(join(root, resource.folder))
+  const delivered = onDisk.filter((file) => isDelivered(resource, file.path))
+  for (const required of resource.required) {
+    if (!delivered.some((file) => file.path === required)) throw new Error(`${resource.folder}/${required} absent : lance npm run build`)
   }
-  checkManifestFiles(delivered.find((file) => file.path === MANIFEST).data.toString('utf8'), onDisk)
+  checkManifestFiles(resource, delivered.find((file) => file.path === MANIFEST).data.toString('utf8'), onDisk)
   const copied = ROOT_FILES.map((name) => ({ path: name, data: readFileSync(join(root, name)) }))
   return [...delivered, ...copied].sort((left, right) => (left.path < right.path ? -1 : 1))
 }
 
-export function buildArchive(root) {
-  return createZip(collectDeliveredEntries(root).map((file) => ({ name: `${FOLDER}/${file.path}`, data: file.data })))
+export function buildArchive(root, resource) {
+  return createZip(collectDeliveredEntries(root, resource).map((file) => ({ name: `${resource.folder}/${file.path}`, data: file.data })))
 }
 
 function main() {
   const version = JSON.parse(readFileSync('package.json', 'utf8')).version
   try {
-    const archive = buildArchive('.')
+    const archives = RESOURCES.map((resource) => ({ name: archiveName(resource, version), data: buildArchive('.', resource) }))
     mkdirSync(OUTPUT, { recursive: true })
-    writeFileSync(join(OUTPUT, archiveName(version)), archive)
-    console.log(`${OUTPUT}/${archiveName(version)} : ${archive.length} octets`)
+    for (const { name, data } of archives) {
+      writeFileSync(join(OUTPUT, name), data)
+      console.log(`${OUTPUT}/${name} : ${data.length} octets`)
+    }
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error))
     process.exit(1)
