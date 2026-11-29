@@ -436,7 +436,7 @@ Une entrée a une `version` (toujours la version du contrat, `V1`), un `id`, un 
 
 Une ressource peut ajouter 2 entrées. La roue en contient 8 en tout, partagées entre toutes les ressources : au-delà, l'appel est refusé (`RadialFull`). Quand le joueur choisit une entrée, le kit ferme d'abord tout ce qui est ouvert. Puis il attend jusqu'à une seconde, sans rien afficher, que ta ressource ouvre quelque chose. Réponds donc vite : ouvre un panneau tout de suite, même avec peu de données, et remplis-le ensuite avec `updatePanel` (étape 10).
 
-Le SDK garde l'entrée. Si `omk_ui` redémarre, le SDK l'enregistre de nouveau tout seul (étape 11).
+Le SDK garde l'entrée. Si `omk_ui` redémarre et que ta ressource ne déclare pas la dépendance, le SDK l'enregistre de nouveau tout seul. Avec la dépendance, ta ressource s'arrête avec le kit (étape 11).
 
 Lua, `omk_example_lua/client/notes_radial.lua` :
 
@@ -1966,17 +1966,37 @@ function nextPageLinks(view: ListView): Item[] {
 
 ## Étape 11 : quand `omk_ui` redémarre ou que ta ressource s'arrête
 
-Trois choses peuvent arriver. Voici ce que font le kit et le SDK, et ce que tu dois faire.
+Trois cas sont possibles : une ressource avec `dependency 'omk_ui'`, une ressource sans elle, et un rechargement de la page du kit. Voici ce que font le kit et le SDK, et ce que tu dois faire.
+
+### Une ressource qui suit ce guide
+
+L'étape 2 demande `dependency 'omk_ui'`. Avec elle, FiveM arrête ta ressource avant le kit quand tu lances `stop omk_ui`, `restart omk_ui` ou `ensure omk_ui`, et il ne la relance pas. La console du serveur affiche `Stopping resource <ta ressource>`, puis `Stopping resource omk_ui`, puis `Started resource omk_ui` seul.
+
+| Évènement | Kit | SDK | Ta ressource |
+|---|---|---|---|
+| `omk_ui` s'arrête ou redémarre | Ta ressource est déjà arrêtée, donc le kit retire tout ce qu'elle tenait : entrées radiales, panneaux, confirmations et invites. Les panneaux se ferment. | Il s'arrête avec ta ressource. | Ton `onClose` n'est pas appelé. Après un `restart omk_ui`, tape `ensure <ta ressource>` dans la console du serveur. Un redémarrage du serveur marche aussi, parce que FiveM démarre alors les ressources dans l'ordre de leurs dépendances. |
+| Ta ressource s'arrête | Le kit retire tout ce que ta ressource tenait. S'il ne reste aucun panneau, le jeu retrouve le focus. | Il s'arrête avec ta ressource. | Ton `onClose` n'est pas appelé. |
+
+L'entrée radiale revient quand ta ressource redémarre, pas avant.
+
+### Une ressource sans la dépendance
+
+Si une ressource ne déclare pas `dependency 'omk_ui'`, FiveM la laisse tourner quand le kit s'arrête. Alors le SDK et le kit font ceci.
 
 | Évènement | Kit | SDK | Ta ressource |
 |---|---|---|---|
 | `omk_ui` s'arrête (`stop omk_ui`, `restart omk_ui`) | Tout ce qui est à l'écran disparaît. | Chaque `confirm` en attente rend `false`. Le `onClose` de chaque panneau ouvert reçoit `KitStopped`. Les panneaux, les invites et les gestionnaires sont oubliés. | Rien n'est rouvert pour toi. Rouvre tes panneaux quand le joueur le demande. |
-| `omk_ui` revient | Il prévient les ressources qui en dépendent (évènement `omk_ui:ready`), une seule fois, quand sa page est chargée. | Il enregistre de nouveau tes entrées radiales. | Les invites ne sont pas enregistrées de nouveau : montre-les de nouveau. |
-| Ta ressource s'arrête | Le kit retire tout ce que ta ressource tenait : entrées radiales, panneaux, confirmations et invites. S'il ne reste aucun panneau, le jeu retrouve le focus. | Il s'arrête avec ta ressource. | Ton `onClose` n'est pas appelé. |
+| `omk_ui` revient | Il déclenche l'évènement `omk_ui:ready`, une seule fois, quand sa page est chargée. | Il enregistre de nouveau tes entrées radiales. | Les invites ne sont pas enregistrées de nouveau : montre-les de nouveau. |
+
+### Un rechargement de la page du kit
 
 Un rechargement de la page du kit (après une erreur, par exemple) n'est pas un redémarrage du kit. Les panneaux qui étaient ouverts sont fermés, et ton `onClose` reçoit `ClosedByOwner` pour chacun. Rien d'autre ne change.
 
-Ce que font les exemples quand le kit s'arrête : la liste n'a pas de `onClose`, donc rien ne se passe. Le `onClose` du formulaire ne ramène la liste que pour `ClosedByOwner`, donc après `KitStopped` il ne rouvre rien. Une suppression qui attendait sa confirmation s'arrête simplement, parce que `confirm` a rendu `false`. Après un redémarrage d'`omk_ui`, l'invite a disparu mais l'exemple se souvient encore qu'elle était montrée : éteins-la et rallume-la dans la liste.
+### Ce que font les exemples
+
+Les exemples déclarent la dépendance, donc ils s'arrêtent avec le kit. Aucun `onClose` n'est appelé. Relance-les avec `ensure`.
+
+Le code ci-dessous gère aussi une ressource sans la dépendance, où le kit s'arrête seul. Alors la liste n'a pas de `onClose`, donc rien ne se passe. Le `onClose` du formulaire ne ramène la liste que pour `ClosedByOwner`, donc après `KitStopped` il ne rouvre rien. Une suppression qui attendait sa confirmation s'arrête simplement, parce que `confirm` a rendu `false`. L'invite a disparu après le redémarrage d'`omk_ui`, mais l'exemple se souvient encore qu'elle était montrée : éteins-la et rallume-la dans la liste.
 
 Lua, `omk_example_lua/client/notes_form.lua` :
 
@@ -2047,7 +2067,13 @@ omk_ui close <id>
 ```
 
 - `omk_ui trace on <id>` active le journal pour un joueur. Le kit écrit alors dans la console du serveur ce qui se passe à l'écran de ce joueur : les panneaux ouverts et fermés, les refus et les raisons d'attente, avec la ressource qui les a causés. Coupe-le avec `omk_ui trace off <id>`. `trace on all` ne couvre que les joueurs connectés à ce moment.
-- `omk_ui owners <id>` liste ce que chaque ressource tient pour ce joueur, avec les quotas.
+- `omk_ui owners <id>` liste ce que chaque ressource tient pour ce joueur, avec les quotas. Par exemple :
+
+  ```console
+  omk_example_lua : entrées radiales 1/2 · panneaux 0 · invites 0/4 · confirmations 0/1
+  ```
+
+  Lis `1/2` comme « 1 utilisée sur 2 permises ». Les panneaux n'affichent qu'un nombre.
 - `omk_ui debug <id>` écrit tout l'état du kit pour ce joueur : mode, pile de panneaux, entrées radiales, invite, touches.
 - `omk_ui close <id>` ferme tout chez ce joueur, le menu radial compris.
 

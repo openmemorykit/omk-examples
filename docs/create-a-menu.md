@@ -436,7 +436,7 @@ An entry has a `version` (always the contract version, `V1`), an `id`, a `label`
 
 A resource can add 2 entries. A wheel holds 8 in total, shared by all resources: beyond that the call is refused (`RadialFull`). When the player picks an entry, the kit first closes everything that is open. Then it waits up to one second, with nothing on screen, for your resource to open something. So answer quickly: open a panel at once, even with little data, and fill it later with `updatePanel` (step 10).
 
-The SDK keeps the entry. If `omk_ui` restarts, the SDK registers it again by itself (step 11).
+The SDK keeps the entry. If `omk_ui` restarts and your resource does not declare the dependency, the SDK registers it again by itself. With the dependency, your resource stops with the kit (step 11).
 
 Lua, `omk_example_lua/client/notes_radial.lua`:
 
@@ -1966,17 +1966,37 @@ function nextPageLinks(view: ListView): Item[] {
 
 ## Step 11: When `omk_ui` restarts or your resource stops
 
-Three things can happen. Here is what the kit and the SDK do, and what you must do.
+Three cases are possible: a resource with `dependency 'omk_ui'`, a resource without it, and a reload of the kit's page. Here is what the kit and the SDK do, and what you must do.
+
+### A resource that follows this guide
+
+Step 2 asks for `dependency 'omk_ui'`. With it, FiveM stops your resource before the kit when you run `stop omk_ui`, `restart omk_ui` or `ensure omk_ui`, and it does not start your resource again. The server console shows `Stopping resource <your resource>`, then `Stopping resource omk_ui`, then `Started resource omk_ui` alone.
+
+| Event | Kit | SDK | Your resource |
+|---|---|---|---|
+| `omk_ui` stops or restarts | Your resource is already stopped, so the kit removes everything it held: radial entries, panels, confirmations and prompts. The panels close. | It is stopped with your resource. | Your `onClose` is not called. After a `restart omk_ui`, type `ensure <your resource>` in the server console. A server restart also works, because FiveM then starts the resources in the order of their dependencies. |
+| Your resource stops | The kit removes everything your resource held. If no panel is left, the game gets the focus back. | It is stopped with your resource. | Your `onClose` is not called. |
+
+The radial entry comes back when your resource starts again, not before.
+
+### A resource without the dependency
+
+If a resource does not declare `dependency 'omk_ui'`, FiveM leaves it running when the kit stops. Then the SDK and the kit do the following.
 
 | Event | Kit | SDK | Your resource |
 |---|---|---|---|
 | `omk_ui` stops (`stop omk_ui`, `restart omk_ui`) | Everything on screen is gone. | Each waiting `confirm` returns `false`. Each open panel's `onClose` receives `KitStopped`. The panels, prompts and handlers are forgotten. | Nothing is reopened for you. Open your panels again when the player asks. |
-| `omk_ui` is back | It tells the resources that depend on it (event `omk_ui:ready`), once, after its page is loaded. | It registers your radial entries again. | Prompts are not registered again: show them again. |
-| Your resource stops | The kit removes everything your resource held: radial entries, panels, confirmations and prompts. If no panel is left, the game gets the focus back. | It is stopped with your resource. | Your `onClose` is not called. |
+| `omk_ui` is back | It triggers the event `omk_ui:ready`, once, after its page is loaded. | It registers your radial entries again. | Prompts are not registered again: show them again. |
+
+### A reload of the kit's page
 
 A reload of the kit's page (after an error, for example) is not a restart of the kit. The panels that were open are closed, and your `onClose` receives `ClosedByOwner` for each of them. Nothing else changes.
 
-What the examples do when the kit stops: the list has no `onClose`, so nothing happens. The form's `onClose` brings the list back only for `ClosedByOwner`, so after `KitStopped` it does not reopen anything. A deletion that was waiting for its confirmation simply stops, because `confirm` returned `false`. After a restart of `omk_ui`, the prompt is gone but the example still remembers that it was shown: switch it off and on again in the list.
+### What the examples do
+
+The examples declare the dependency, so they stop with the kit. No `onClose` is called. Start them again with `ensure`.
+
+The code below also handles a resource without the dependency, where the kit stops alone. Then the list has no `onClose`, so nothing happens. The form's `onClose` brings the list back only for `ClosedByOwner`, so after `KitStopped` it does not reopen anything. A deletion that was waiting for its confirmation simply stops, because `confirm` returned `false`. The prompt is gone after the restart of `omk_ui`, but the example still remembers that it was shown: switch it off and on again in the list.
 
 Lua, `omk_example_lua/client/notes_form.lua`:
 
@@ -2047,7 +2067,13 @@ omk_ui close <id>
 ```
 
 - `omk_ui trace on <id>` turns the trace on for one player. The kit then writes what happens on that player's screen into the server console: the panels opened and closed, the refusals and the reasons for waiting, with the resource that caused them. Turn it off with `omk_ui trace off <id>`. `trace on all` covers only the players connected at that time.
-- `omk_ui owners <id>` lists what each resource holds for this player, with the quotas.
+- `omk_ui owners <id>` lists what each resource holds for this player, with the quotas. For example:
+
+  ```console
+  omk_example_lua: radial entries 1/2 · panels 0 · prompts 0/4 · confirmations 0/1
+  ```
+
+  Read `1/2` as "1 used out of 2 allowed". Panels show only a count.
 - `omk_ui debug <id>` prints the whole state of the kit for this player: mode, the stack of panels, the radial entries, the prompt, the keys.
 - `omk_ui close <id>` closes everything for this player, the radial menu included.
 
