@@ -4,7 +4,7 @@
 
 This guide takes you from an empty folder to a working menu on a FiveM server, with the OMK UI kit (`omk_ui`). You build a small "Notes" menu: each player has a list of notes that they can open, add to and delete from. The code is written twice, in Lua and in TypeScript. Each step shows the Lua code first, then the TypeScript code. Follow the language you use; the other one is there to compare.
 
-Every piece of code in this guide is copied from a file of this repository (`omk_example_lua/` and `src/omk_example_ts/`). If something does not work, compare your file with the one in the repository.
+Every piece of code in this guide is copied from a file of this repository (`omk_example_lua/` and `src/omk_example_ts/`; it is at `https://github.com/openmemorykit/omk-examples`). If something does not work, compare your file with the one in the repository.
 
 ## What you build
 
@@ -1208,7 +1208,7 @@ export function createNotesList({ ui, link, prompt, form, detail }: NotesListPar
 }
 ```
 
-Read the code from the bottom. `open` asks the server, stores the answer in `view`, then calls `reopen`, which calls `openMenu`. `select_item` (`select`) runs for each `onSelect`: an id of the "Add" action, of a page link, or of a note. `change_item` (`changeItem`) runs for `onChange` and reacts only to the prompt switch.
+Read the code from the bottom. `open` asks the server, stores the answer in `view`, then calls `reopen`, which calls `openMenu`. `select_item` (`select`) runs for each `onSelect`: an id of the "Add" action, of a page link, or of a note. `change_item` (`changeItem`) runs for `onChange` and reacts only to the prompt switch. The example asks the server before it opens the list, because the answer usually comes back well within the second the kit waits. If your data can be slow, open the panel at once with what you have, then call `updatePanel` when the answer arrives (step 10).
 
 The list calls files that you write in the next steps: the form (step 6), the detail (step 5) and the prompt (step 9).
 
@@ -1590,7 +1590,7 @@ function rejected(error: TitleError, player: PlayerNotes): AddNoteResult {
     },
 ```
 
-In the form, `onClose` brings the list back after a successful add: only `ClosedByOwner` (the close that follows an accepted form) does it. If the player pressed Back, the menu stays closed.
+In the form, `onClose` brings the list back after a successful add: only `ClosedByOwner` (the close that follows an accepted form) does it. If the player pressed Back, the menu stays closed. The kit also sends `ClosedByOwner` after a reload of its page (step 11), which reopens the list too.
 
 ## Step 7: Ask for a confirmation
 
@@ -1725,7 +1725,7 @@ export function notifyServerDidNotAnswer(ui: UiClient): void {
 
 Only one prompt is visible at a time: the last one shown. A resource can have 4. `hidePrompt(promptId)` removes it.
 
-`onComplete` runs each time the player completes the prompt, as long as the prompt is shown. Call `hidePrompt` to stop it.
+`onComplete` runs each time the player completes the prompt, as long as the prompt is shown. Call `hidePrompt` to stop it. In the example, switching "Show prompt" off does this.
 
 Lua, `omk_example_lua/client/notes_prompt.lua`:
 
@@ -1744,12 +1744,17 @@ local count_notes_prompt = {
 
 local prompt_shown = false
 
+local function count_title(count)
+  if count == 1 then return '1 note' end
+  return string.format('%d notes', count)
+end
+
 local function count_notes()
   local result = NotesExample.notes_server_link.list_notes()
   if result == nil then
     notes_notify.notify_server_did_not_answer()
   else
-    notes_notify.notify_title(OmkUi.NotificationTone.Info, string.format('%d notes', #result.notes))
+    notes_notify.notify_title(OmkUi.NotificationTone.Info, count_title(#result.notes))
   end
 end
 
@@ -1789,13 +1794,17 @@ const COUNT_NOTES_PROMPT: Prompt = {
   mode: PromptMode.Hold,
 }
 
+function countTitle(count: number): string {
+  return count === 1 ? '1 note' : `${count} notes`
+}
+
 export function createNotesPrompt(ui: UiClient, link: NotesServerLink): NotesPrompt {
   let shown = false
 
   async function countNotes(): Promise<void> {
     const result = await link.listNotes()
     if (result === undefined) notifyServerDidNotAnswer(ui)
-    else notifyTitle(ui, NotificationTone.Info, `${result.notes.length} notes`)
+    else notifyTitle(ui, NotificationTone.Info, countTitle(result.notes.length))
   }
 
   return {
@@ -1861,7 +1870,7 @@ In TypeScript, first copy the `omk_example_ts/` folder of your project into `res
 1. Press F1 and pick "Notes". The list opens.
 2. Pick "Add a note", type a title of at least 3 characters and submit. The list comes back with your note.
 3. Pick the note, then "Delete", and confirm.
-4. Switch "Show prompt" on, close the menu and hold E. A notification tells you how many notes you have.
+4. Switch "Show prompt" on, close the menu and hold E. A notification tells you how many notes you have. Hold E again: it counts again.
 
 From the server console, `omk_ui owners <id>` (with the player's server id) lists what your resource holds in the kit: its radial entries, panels, prompts and confirmations, with the quotas.
 
@@ -2097,7 +2106,7 @@ Every call returns a `CallResult`. In Lua, the SDK also prints a line for each r
 | `UnknownPanel` | `updatePanel` on a panel that is not open. | Nothing. | Ignore it, or reopen. |
 | `RadialFull` | The wheel already has 8 entries. The `detail` lists the resources that hold them. | The entry is missing. | Free an entry, or ask the server owner. |
 | `StackFull` | 8 panels are already stacked. | Nothing. | Close one first. |
-| `BadIdentifier`, `DuplicateId`, `TooLong`, `WrongType`, `Missing`, `UnknownValue`, `UnsupportedVersion`... | The data does not fit the contract. The `path` says where, for example `items.2.id`. | Nothing opens. | Fix the data. The kit prints a line in the client console (F8), at most one per second. |
+| `BadIdentifier`, `DuplicateId`, `TooLong`, `WrongType`, `Missing`, `UnknownValue`, `UnsupportedVersion`... | The data does not fit the contract. The `path` says where, for example `items.2.id`. The numbers start at 0, as in JavaScript, even in Lua: `items.0` is the first item. | Nothing opens. | Fix the data. The kit prints a line in the client console (F8), at most one per second. |
 
 The kit does not print `QuotaExceeded` and `RateLimited` refusals by itself: read the result, or turn the trace on (it writes "Call limited").
 
@@ -2111,7 +2120,7 @@ The kit does not print `QuotaExceeded` and `RateLimited` refusals by itself: rea
 | `OtherNuiFocus` | Another resource holds the NUI focus (the mouse and keyboard of the page). | Until it gives it back |
 | `VehicleMoving` | The player drives faster than `input.vehicleSpeedLimit` of `config.lua`. | Until the vehicle slows down |
 | `Reserved` | The player has just picked a radial entry of another resource: for up to one second the screen is reserved for that resource. | Yes |
-| `NoRadialEntry` | The player pressed F1 and no resource has a radial entry. | Register an entry (step 3) |
+| `NoRadialEntry` | The player pressed F1 and no resource has a radial entry. You never get this one from a call: it only appears in the trace. | No (not returned to a resource) |
 
 In Lua the printed line does not show the reason: it shows the path and the code, so for `OpenBlocked` you read `: openBlocked`. Read `result.errors[1].detail` for the reason, or turn the trace on: it prints "Opening refused" with the reason.
 
@@ -2312,7 +2321,7 @@ describe('notes_radial (registered by client/main.lua)', function()
 end)
 ```
 
-The image that runs busted is built from `tools/lua-test.Dockerfile`. From your project folder, with `EXAMPLES` set to the folder where you cloned the examples:
+The image that runs busted is built from `tools/lua-test.Dockerfile`. From your project folder, with `EXAMPLES` set to the folder where you cloned the examples (`git clone https://github.com/openmemorykit/omk-examples`):
 
 ```sh
 docker build -q -t omk-lua-test -f "$EXAMPLES/tools/lua-test.Dockerfile" "$EXAMPLES/tools"
@@ -2388,7 +2397,7 @@ Every function of the SDK, in Lua and in TypeScript. They have the same names.
 | `Info` | only shows a value | `value` | none |
 | `Toggle` | is a switch | `value` (boolean) | `onChange` |
 | `Cycle` | is a choice among a few options | `options`, `value` (an option id) | `onChange` |
-| `Text` | is a text field (in a form) | `value`, `maxLength`, `placeholder`, `rules` | `onSubmit` |
+| `Text` | is a text field | `value`, `maxLength`, `placeholder`, `rules` | `onSubmit` (in a form), `onChange` (in a menu) |
 | `Section` | is a title between lines | `label` | none |
 
 ### Vocabularies

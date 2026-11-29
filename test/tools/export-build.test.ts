@@ -263,10 +263,11 @@ describe('tools/export-build: the command line', () => {
   })
 
   it('runs release when the script is reached through a link', () => {
-    const root = project()
+    const root = project('', true)
     writeFileSync(join(root, 'package.json'), '{"version":"0.1.0"}')
     const run = spawnSync('node', [scriptThroughLink('release.mjs')], { cwd: root, encoding: 'utf8' })
     expect(run.status).toBe(0)
     expect(existsSync(join(root, 'release', 'omk_example_ts-0.1.0.zip'))).toBe(true)
+    expect(existsSync(join(root, 'release', 'omk_example_lua-0.1.0.zip'))).toBe(true)
   })
 })

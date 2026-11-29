@@ -53,6 +53,16 @@ describe('notes_prompt', function()
     }, notifications[1].arguments[1])
   end)
 
+  it('says "1 note" in the singular', function()
+    control.complete_prompt(shared.screen_ids.prompt)
+    world.run_threads()
+
+    helpers.reply_to_last_request(world, shared, { notes = helpers.make_notes(1) })
+    world.run_threads()
+
+    assert.equal('1 note', control.last_call('notify').arguments[1].title)
+  end)
+
   it('counts zero notes', function()
     control.complete_prompt(shared.screen_ids.prompt)
     world.run_threads()
