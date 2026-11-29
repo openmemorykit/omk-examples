@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { codeBlocksOf, isExtractOf, mentionsInCode, readGuide, repositoryTexts, firstCellsOfSection } from './support/guide-source'
+import { codeBlocksOf, firstCellsOfSection, isExtractOf, isTrivialBlock, lineNaturesOf, mentionsInCode, readGuide, repositoryFiles } from './support/guide-source'
 import { readSource } from './support/read-source'
 
 const GUIDES = [
@@ -67,17 +67,29 @@ describe.each(GUIDES)('$name', ({ path, referenceHeading, otherGuide }) => {
     expect([...languages].filter((language) => !allowed.has(language))).toEqual([])
   })
 
-  it('shows only code that is an exact extract of a file of the repository', () => {
-    const texts = repositoryTexts()
+  it('shows only code that is an exact extract of a file of the repository, in the language of that file', () => {
+    const files = repositoryFiles()
     const copied = codeBlocksOf(guide).filter((block) => EXTRACT_BLOCK_LANGUAGES.has(block.language))
-    const notFound = copied.filter((block) => !isExtractOf(texts, block.code))
+    const notFound = copied.filter((block) => !isExtractOf(files, block))
 
     expect(notFound.map((block) => block.code.split('\n').slice(0, FIRST_LINES_SHOWN).join('\n'))).toEqual([])
     expect(copied.length).toBeGreaterThan(0)
   })
+
+  it('shows no code block that any file would contain, such as a lone closing line', () => {
+    const copied = codeBlocksOf(guide).filter((block) => EXTRACT_BLOCK_LANGUAGES.has(block.language))
+
+    expect(copied.filter(isTrivialBlock).map((block) => block.code)).toEqual([])
+  })
 })
 
 describe('the two guides', () => {
+  it('hold the same nature on every line: headings, table rows, list items, paragraphs and code spans', () => {
+    const [english, french] = GUIDES.map((guide) => lineNaturesOf(readGuide(guide.path)))
+
+    expect(french).toEqual(english)
+  })
+
   it('hold the same code blocks in the same order', () => {
     const [english, french] = GUIDES.map((guide) => codeBlocksOf(readGuide(guide.path)))
 
