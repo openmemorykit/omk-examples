@@ -1,6 +1,7 @@
 -- The "Hold [E]: count notes" prompt. It stays on screen after the menu is
 -- closed, until the player turns it off in the list.
-local screen_ids = NotesExample.notes_shared.screen_ids
+local shared = NotesExample.notes_shared
+local screen_ids = shared.screen_ids
 local notes_notify = NotesExample.notes_notify
 
 local count_notes_prompt = {
@@ -12,17 +13,12 @@ local count_notes_prompt = {
 
 local prompt_shown = false
 
-local function count_title(count)
-  if count == 1 then return '1 note' end
-  return string.format('%d notes', count)
-end
-
 local function count_notes()
   local result = NotesExample.notes_server_link.list_notes()
   if result == nil then
     notes_notify.notify_server_did_not_answer()
   else
-    notes_notify.notify_title(OmkUi.NotificationTone.Info, count_title(#result.notes))
+    notes_notify.notify_title(OmkUi.NotificationTone.Info, shared.note_count_text(#result.notes))
   end
 end
 

@@ -1,6 +1,6 @@
 import { CallStatus, ContractVersion, NotificationTone, PromptMode, type Prompt } from '@openmemorykit/ui/contract'
 import type { UiClient } from '@openmemorykit/ui/sdk/core'
-import { NotesId } from '../shared/notes-shared'
+import { NotesId, noteCountText } from '../shared/notes-shared'
 import { notifyServerDidNotAnswer, notifyTitle } from './notes-notify'
 import type { NotesServerLink } from './notes-server-link'
 
@@ -16,17 +16,13 @@ const COUNT_NOTES_PROMPT: Prompt = {
   mode: PromptMode.Hold,
 }
 
-function countTitle(count: number): string {
-  return count === 1 ? '1 note' : `${count} notes`
-}
-
 export function createNotesPrompt(ui: UiClient, link: NotesServerLink): NotesPrompt {
   let promptShown = false
 
   async function countNotes(): Promise<void> {
     const result = await link.listNotes()
     if (result === undefined) notifyServerDidNotAnswer(ui)
-    else notifyTitle(ui, NotificationTone.Info, countTitle(result.notes.length))
+    else notifyTitle(ui, NotificationTone.Info, noteCountText(result.notes.length))
   }
 
   return {

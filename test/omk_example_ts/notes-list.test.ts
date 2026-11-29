@@ -48,6 +48,12 @@ describe('notes list', () => {
     expect(itemIds(panel)).toEqual([PROMPT_TOGGLE, ADD, 'note.1', 'note.2'])
   })
 
+  it('writes the counter of one note in the singular', async () => {
+    const { ui, list } = setup(notesNamed(1))
+    await list.open()
+    expect(shownPanel(ui).subtitle).toBe('Page 1 of 1, 1 note')
+  })
+
   it('notifies and opens nothing when the server does not answer', async () => {
     const { ui, link, list } = setup()
     link.listNotes.mockResolvedValue(undefined)

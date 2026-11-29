@@ -78,7 +78,7 @@ local function list_panel(view, prompt_shown)
     kind = OmkUi.PanelKind.Menu,
     id = screen_ids.list,
     title = 'Notes',
-    subtitle = string.format('Page %d of %d, %d notes', view.page, page_count_of(view), #view.notes),
+    subtitle = string.format('Page %d of %d, %s', view.page, page_count_of(view), shared.note_count_text(#view.notes)),
     items = items,
   }
 end

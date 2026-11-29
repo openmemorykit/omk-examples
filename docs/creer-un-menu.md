@@ -163,6 +163,11 @@ NotesExample = {
       server_did_not_answer = 'Server did not answer',
     },
 
+    note_count_text = function(count)
+      if count == 1 then return '1 note' end
+      return string.format('%d notes', count)
+    end,
+
     -- Same values as OmkUi.FormOutcome. The server has no SDK, so it needs its own copy.
     form_outcome = {
       Accepted = 'accepted',
@@ -414,6 +419,10 @@ export interface DeleteNoteResult {
 }
 
 export const SERVER_DID_NOT_ANSWER = 'Server did not answer'
+
+export function noteCountText(count: number): string {
+  return count === 1 ? '1 note' : `${count} notes`
+}
 ```
 
 Lance ces commandes dans le dossier de ton projet. Node n'a pas besoin d'être installé sur ta machine : Docker le fait tourner. L'image `node:22` contient `git`, dont npm a besoin pour récupérer le SDK. La première fois, `install` écrit `package-lock.json` ; garde ce fichier et utilise `ci` ensuite. Lance le build quand tous les fichiers que ton `main.ts` importe existent : pour l'exemple, à la fin de l'étape 9 ; pour un menu à toi, dès que tes fichiers sont écrits.
@@ -995,7 +1004,7 @@ local function list_panel(view, prompt_shown)
     kind = OmkUi.PanelKind.Menu,
     id = screen_ids.list,
     title = 'Notes',
-    subtitle = string.format('Page %d of %d, %d notes', view.page, page_count_of(view), #view.notes),
+    subtitle = string.format('Page %d of %d, %s', view.page, page_count_of(view), shared.note_count_text(#view.notes)),
     items = items,
   }
 end
@@ -1088,7 +1097,7 @@ import {
   type MenuPanel,
 } from '@openmemorykit/ui/contract'
 import type { UiClient } from '@openmemorykit/ui/sdk/core'
-import { NOTES_PER_PAGE, NotesId, type Note } from '../shared/notes-shared'
+import { NOTES_PER_PAGE, NotesId, noteCountText, type Note } from '../shared/notes-shared'
 import type { NoteDetail } from './note-detail'
 import type { NotesForm } from './notes-form'
 import { notifyServerDidNotAnswer } from './notes-notify'
@@ -1144,7 +1153,7 @@ function listPanel(view: ListView, promptShown: boolean): MenuPanel {
     kind: PanelKind.Menu,
     id: NotesId.List,
     title: 'Notes',
-    subtitle: `Page ${view.page} of ${pageCountOf(view)}, ${view.notes.length} notes`,
+    subtitle: `Page ${view.page} of ${pageCountOf(view)}, ${noteCountText(view.notes.length)}`,
     items: [
       { id: ListItemId.PromptToggle, kind: ItemKind.Toggle, label: 'Show prompt', value: promptShown },
       { id: ListItemId.Add, kind: ItemKind.Action, label: 'Add a note', icon: IconName.Plus, variant: ActionVariant.Primary },
@@ -1732,7 +1741,8 @@ Lua, `omk_example_lua/client/notes_prompt.lua` :
 ```lua
 -- The "Hold [E]: count notes" prompt. It stays on screen after the menu is
 -- closed, until the player turns it off in the list.
-local screen_ids = NotesExample.notes_shared.screen_ids
+local shared = NotesExample.notes_shared
+local screen_ids = shared.screen_ids
 local notes_notify = NotesExample.notes_notify
 
 local count_notes_prompt = {
@@ -1744,17 +1754,12 @@ local count_notes_prompt = {
 
 local prompt_shown = false
 
-local function count_title(count)
-  if count == 1 then return '1 note' end
-  return string.format('%d notes', count)
-end
-
 local function count_notes()
   local result = NotesExample.notes_server_link.list_notes()
   if result == nil then
     notes_notify.notify_server_did_not_answer()
   else
-    notes_notify.notify_title(OmkUi.NotificationTone.Info, count_title(#result.notes))
+    notes_notify.notify_title(OmkUi.NotificationTone.Info, shared.note_count_text(#result.notes))
   end
 end
 
@@ -1779,7 +1784,7 @@ TypeScript, `src/omk_example_ts/client/notes-prompt.ts` :
 ```ts
 import { CallStatus, ContractVersion, NotificationTone, PromptMode, type Prompt } from '@openmemorykit/ui/contract'
 import type { UiClient } from '@openmemorykit/ui/sdk/core'
-import { NotesId } from '../shared/notes-shared'
+import { NotesId, noteCountText } from '../shared/notes-shared'
 import { notifyServerDidNotAnswer, notifyTitle } from './notes-notify'
 import type { NotesServerLink } from './notes-server-link'
 
@@ -1795,17 +1800,13 @@ const COUNT_NOTES_PROMPT: Prompt = {
   mode: PromptMode.Hold,
 }
 
-function countTitle(count: number): string {
-  return count === 1 ? '1 note' : `${count} notes`
-}
-
 export function createNotesPrompt(ui: UiClient, link: NotesServerLink): NotesPrompt {
   let promptShown = false
 
   async function countNotes(): Promise<void> {
     const result = await link.listNotes()
     if (result === undefined) notifyServerDidNotAnswer(ui)
-    else notifyTitle(ui, NotificationTone.Info, countTitle(result.notes.length))
+    else notifyTitle(ui, NotificationTone.Info, noteCountText(result.notes.length))
   }
 
   return {
