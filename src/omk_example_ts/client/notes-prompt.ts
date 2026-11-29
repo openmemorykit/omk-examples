@@ -16,13 +16,17 @@ const COUNT_NOTES_PROMPT: Prompt = {
   mode: PromptMode.Hold,
 }
 
+function countTitle(count: number): string {
+  return count === 1 ? '1 note' : `${count} notes`
+}
+
 export function createNotesPrompt(ui: UiClient, link: NotesServerLink): NotesPrompt {
   let shown = false
 
   async function countNotes(): Promise<void> {
     const result = await link.listNotes()
     if (result === undefined) notifyServerDidNotAnswer(ui)
-    else notifyTitle(ui, NotificationTone.Info, `${result.notes.length} notes`)
+    else notifyTitle(ui, NotificationTone.Info, countTitle(result.notes.length))
   }
 
   return {

@@ -4,7 +4,7 @@
 
 Ce guide te mène d'un dossier vide à un menu qui marche sur un serveur FiveM, avec le kit d'interface OMK (`omk_ui`). Tu construis un petit menu « Notes » : chaque joueur a une liste de notes qu'il peut ouvrir, enrichir et supprimer. Le code est écrit deux fois, en Lua et en TypeScript. Chaque étape montre d'abord le code Lua, puis le code TypeScript. Suis le langage que tu utilises ; l'autre sert à comparer.
 
-Chaque morceau de code de ce guide est copié d'un fichier de ce dépôt (`omk_example_lua/` et `src/omk_example_ts/`). Si quelque chose ne marche pas, compare ton fichier avec celui du dépôt.
+Chaque morceau de code de ce guide est copié d'un fichier de ce dépôt (`omk_example_lua/` et `src/omk_example_ts/` ; il est à `https://github.com/openmemorykit/omk-examples`). Si quelque chose ne marche pas, compare ton fichier avec celui du dépôt.
 
 ## Ce que tu construis
 
@@ -14,7 +14,7 @@ Chaque morceau de code de ce guide est copié d'un fichier de ce dépôt (`omk_e
 - Un sous-menu pour une note, avec une action « Delete » qui demande une confirmation.
 - Des notifications, et une invite « Hold [E]: count notes » qui reste à l'écran quand le menu est fermé.
 
-Les notes sont gardées dans la mémoire du serveur. Elles sont perdues quand la ressource redémarre : c'est voulu, pour garder l'exemple court.
+Les notes sont gardées dans la mémoire du serveur. Elles sont perdues quand la ressource redémarre : c'est voulu, pour garder l'exemple court. Les textes de l'exemple (« Add a note », « Delete », « Hold [E]: count notes ») sont en anglais.
 
 ## Mots utilisés dans ce guide
 
@@ -1208,7 +1208,7 @@ export function createNotesList({ ui, link, prompt, form, detail }: NotesListPar
 }
 ```
 
-Lis le code par le bas. `open` interroge le serveur, range la réponse dans `view`, puis appelle `reopen`, qui appelle `openMenu`. `select_item` (`select`) tourne à chaque `onSelect` : un id de l'action « Add », d'un lien de page ou d'une note. `change_item` (`changeItem`) tourne pour `onChange` et ne réagit qu'à l'interrupteur de l'invite.
+Lis le code par le bas. `open` interroge le serveur, range la réponse dans `view`, puis appelle `reopen`, qui appelle `openMenu`. `select_item` (`select`) tourne à chaque `onSelect` : un id de l'action « Add », d'un lien de page ou d'une note. `change_item` (`changeItem`) tourne pour `onChange` et ne réagit qu'à l'interrupteur de l'invite. L'exemple interroge le serveur avant d'ouvrir la liste, parce que la réponse arrive en général bien avant la fin de la seconde d'attente du kit. Si tes données peuvent tarder, ouvre le panneau tout de suite avec ce que tu as, puis appelle `updatePanel` à l'arrivée de la réponse (étape 10).
 
 La liste appelle des fichiers que tu écris aux étapes suivantes : le formulaire (étape 6), le détail (étape 5) et l'invite (étape 9).
 
@@ -1590,7 +1590,7 @@ function rejected(error: TitleError, player: PlayerNotes): AddNoteResult {
     },
 ```
 
-Dans le formulaire, `onClose` ramène la liste après un ajout réussi : seule `ClosedByOwner` (la fermeture qui suit un formulaire accepté) le fait. Si le joueur a appuyé sur Retour, le menu reste fermé.
+Dans le formulaire, `onClose` ramène la liste après un ajout réussi : seule `ClosedByOwner` (la fermeture qui suit un formulaire accepté) le fait. Si le joueur a appuyé sur Retour, le menu reste fermé. Le kit envoie aussi `ClosedByOwner` après un rechargement de sa page (étape 11), ce qui rouvre aussi la liste.
 
 ## Étape 7 : demander une confirmation
 
@@ -1725,7 +1725,7 @@ export function notifyServerDidNotAnswer(ui: UiClient): void {
 
 Une seule invite est visible à la fois : la dernière montrée. Une ressource peut en avoir 4. `hidePrompt(promptId)` la retire.
 
-`onComplete` tourne à chaque fois que le joueur termine le maintien, tant que l'invite est affichée. Appelle `hidePrompt` pour l'arrêter.
+`onComplete` tourne à chaque fois que le joueur termine le maintien, tant que l'invite est affichée. Appelle `hidePrompt` pour l'arrêter. Dans l'exemple, éteindre « Show prompt » le fait.
 
 Lua, `omk_example_lua/client/notes_prompt.lua` :
 
@@ -1744,12 +1744,17 @@ local count_notes_prompt = {
 
 local prompt_shown = false
 
+local function count_title(count)
+  if count == 1 then return '1 note' end
+  return string.format('%d notes', count)
+end
+
 local function count_notes()
   local result = NotesExample.notes_server_link.list_notes()
   if result == nil then
     notes_notify.notify_server_did_not_answer()
   else
-    notes_notify.notify_title(OmkUi.NotificationTone.Info, string.format('%d notes', #result.notes))
+    notes_notify.notify_title(OmkUi.NotificationTone.Info, count_title(#result.notes))
   end
 end
 
@@ -1789,13 +1794,17 @@ const COUNT_NOTES_PROMPT: Prompt = {
   mode: PromptMode.Hold,
 }
 
+function countTitle(count: number): string {
+  return count === 1 ? '1 note' : `${count} notes`
+}
+
 export function createNotesPrompt(ui: UiClient, link: NotesServerLink): NotesPrompt {
   let shown = false
 
   async function countNotes(): Promise<void> {
     const result = await link.listNotes()
     if (result === undefined) notifyServerDidNotAnswer(ui)
-    else notifyTitle(ui, NotificationTone.Info, `${result.notes.length} notes`)
+    else notifyTitle(ui, NotificationTone.Info, countTitle(result.notes.length))
   }
 
   return {
@@ -1861,7 +1870,7 @@ En TypeScript, copie d'abord le dossier `omk_example_ts/` de ton projet dans `re
 1. Appuie sur F1 et choisis « Notes ». La liste s'ouvre.
 2. Choisis « Add a note », tape un titre d'au moins 3 caractères et envoie. La liste revient avec ta note.
 3. Choisis la note, puis « Delete », et confirme.
-4. Allume « Show prompt », ferme le menu et maintiens E. Une notification te dit combien de notes tu as.
+4. Allume « Show prompt », ferme le menu et maintiens E. Une notification te dit combien de notes tu as. Maintiens E encore : elle compte de nouveau.
 
 Depuis la console du serveur, `omk_ui owners <id>` (avec l'identifiant serveur du joueur) liste ce que ta ressource tient dans le kit : ses entrées radiales, ses panneaux, ses invites et ses confirmations, avec les quotas.
 
@@ -2097,7 +2106,7 @@ Chaque appel rend un `CallResult`. En Lua, le SDK écrit aussi une ligne pour ch
 | `UnknownPanel` | `updatePanel` sur un panneau qui n'est pas ouvert. | Rien. | Ignore-le, ou rouvre. |
 | `RadialFull` | La roue a déjà 8 entrées. Le `detail` liste les ressources qui les tiennent. | L'entrée manque. | Libère une entrée, ou préviens le propriétaire du serveur. |
 | `StackFull` | 8 panneaux sont déjà empilés. | Rien. | Ferme-en un d'abord. |
-| `BadIdentifier`, `DuplicateId`, `TooLong`, `WrongType`, `Missing`, `UnknownValue`, `UnsupportedVersion`... | Les données ne respectent pas le contrat. Le `path` dit où, par exemple `items.2.id`. | Rien ne s'ouvre. | Corrige les données. Le kit écrit une ligne dans la console client (F8), une par seconde au plus. |
+| `BadIdentifier`, `DuplicateId`, `TooLong`, `WrongType`, `Missing`, `UnknownValue`, `UnsupportedVersion`... | Les données ne respectent pas le contrat. Le `path` dit où, par exemple `items.2.id`. Les numéros commencent à 0, comme en JavaScript, même en Lua : `items.0` est le premier élément. | Rien ne s'ouvre. | Corrige les données. Le kit écrit une ligne dans la console client (F8), une par seconde au plus. |
 
 Le kit n'écrit pas lui-même les refus `QuotaExceeded` et `RateLimited` : lis le résultat, ou active le journal (il écrit « Call limited »).
 
@@ -2111,7 +2120,7 @@ Valeurs d'`OpenBlocker` (le `detail` de `OpenBlocked`) :
 | `OtherNuiFocus` | Une autre ressource tient le focus NUI (la souris et le clavier de la page). | Jusqu'à ce qu'elle le rende |
 | `VehicleMoving` | Le joueur conduit plus vite que `input.vehicleSpeedLimit` de `config.lua`. | Jusqu'à ce que le véhicule ralentisse |
 | `Reserved` | Le joueur vient de choisir une entrée radiale d'une autre ressource : pendant une seconde au plus, l'écran est réservé à cette ressource. | Oui |
-| `NoRadialEntry` | Le joueur a appuyé sur F1 et aucune ressource n'a d'entrée radiale. | Enregistre une entrée (étape 3) |
+| `NoRadialEntry` | Le joueur a appuyé sur F1 et aucune ressource n'a d'entrée radiale. Tu ne la reçois jamais après un appel : elle n'apparaît que dans le journal. | Non (jamais rendue à une ressource) |
 
 En Lua, la ligne écrite ne montre pas la raison : elle montre le chemin et le code, donc pour `OpenBlocked` tu lis `: openBlocked`. Lis `result.errors[1].detail` pour la raison, ou active le journal : il écrit « Opening refused » avec la raison.
 
@@ -2312,7 +2321,7 @@ describe('notes_radial (registered by client/main.lua)', function()
 end)
 ```
 
-L'image qui lance busted est construite depuis `tools/lua-test.Dockerfile`. Depuis le dossier de ton projet, avec `EXAMPLES` réglé sur le dossier où tu as cloné les exemples :
+L'image qui lance busted est construite depuis `tools/lua-test.Dockerfile`. Depuis le dossier de ton projet, avec `EXAMPLES` réglé sur le dossier où tu as cloné les exemples (`git clone https://github.com/openmemorykit/omk-examples`) :
 
 ```sh
 docker build -q -t omk-lua-test -f "$EXAMPLES/tools/lua-test.Dockerfile" "$EXAMPLES/tools"
@@ -2388,7 +2397,7 @@ Chaque fonction du SDK, en Lua et en TypeScript. Elles ont les mêmes noms.
 | `Info` | montre seulement une valeur | `value` | aucun |
 | `Toggle` | est un interrupteur | `value` (booléen) | `onChange` |
 | `Cycle` | est un choix parmi quelques options | `options`, `value` (l'id d'une option) | `onChange` |
-| `Text` | est un champ de texte (dans un formulaire) | `value`, `maxLength`, `placeholder`, `rules` | `onSubmit` |
+| `Text` | est un champ de texte | `value`, `maxLength`, `placeholder`, `rules` | `onSubmit` (dans un formulaire), `onChange` (dans un menu) |
 | `Section` | est un titre entre des lignes | `label` | aucun |
 
 ### Vocabulaires

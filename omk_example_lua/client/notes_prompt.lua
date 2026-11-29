@@ -12,12 +12,17 @@ local count_notes_prompt = {
 
 local prompt_shown = false
 
+local function count_title(count)
+  if count == 1 then return '1 note' end
+  return string.format('%d notes', count)
+end
+
 local function count_notes()
   local result = NotesExample.notes_server_link.list_notes()
   if result == nil then
     notes_notify.notify_server_did_not_answer()
   else
-    notes_notify.notify_title(OmkUi.NotificationTone.Info, string.format('%d notes', #result.notes))
+    notes_notify.notify_title(OmkUi.NotificationTone.Info, count_title(#result.notes))
   end
 end
 

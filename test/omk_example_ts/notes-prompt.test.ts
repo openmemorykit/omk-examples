@@ -40,6 +40,19 @@ describe('notes prompt', () => {
     expect(ui.callsNamed('notify')[0]?.args[0]).toEqual({ version: 1, tone: NotificationTone.Info, title: '3 notes' })
   })
 
+  it.each([
+    [0, '0 notes'],
+    [1, '1 note'],
+    [2, '2 notes'],
+  ])('writes %i note(s) as "%s"', async (count, title) => {
+    const { ui, link, prompt } = setup()
+    link.listNotes.mockResolvedValue({ notes: notesNamed(count) })
+    prompt.setShown(true)
+    ui.completePrompt(NotesId.Prompt)
+    await vi.waitFor(() => expect(ui.callsNamed('notify')).toHaveLength(1))
+    expect(ui.callsNamed('notify')[0]?.args[0]).toMatchObject({ title })
+  })
+
   it('tells the player when the server does not answer', async () => {
     const { ui, link, prompt } = setup()
     link.listNotes.mockResolvedValue(undefined)
