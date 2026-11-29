@@ -82,7 +82,7 @@ describe('server main', () => {
     expect(answers()[1]?.args).toEqual([OTHER_PLAYER, 2, { notes: [] }])
   })
 
-  it.each(['three', 1.5, undefined, null, {}])('ignores a request whose id is not an integer (%j)', (requestId) => {
+  it.each(['three', 1.5, 1e21, undefined, null, {}])('ignores a request whose id is not an integer (%j)', (requestId) => {
     receive(PLAYER, NotesEvent.ListNotes, requestId)
     receive(PLAYER, NotesEvent.AddNote, requestId, 'Buy bread')
     expect(sent).toEqual([])
@@ -90,7 +90,7 @@ describe('server main', () => {
     expect(answers()[0]?.args).toEqual([PLAYER, 1, { notes: [] }])
   })
 
-  it.each([0, -1, Number.NaN, 1.5, '7', undefined])('ignores a request whose source is not a player (%j)', (player) => {
+  it.each([0, -1, Number.NaN, 1.5, 1e21, '7', undefined])('ignores a request whose source is not a player (%j)', (player) => {
     receive(player, NotesEvent.AddNote, 1, 'Buy bread')
     receive(player, NotesEvent.ListNotes, 2)
     expect(sent).toEqual([])

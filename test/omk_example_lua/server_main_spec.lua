@@ -4,6 +4,8 @@ describe('server/main.lua', function()
   local world, store, shared, events, outcomes
   local player = 7
   local other_player = 8
+  local owner = tostring(player)
+  local other_owner = tostring(other_player)
 
   before_each(function()
     local notes_example
@@ -19,7 +21,7 @@ describe('server/main.lua', function()
   end
 
   it('answers listNotes to the player who asked, with the request id', function()
-    store.add(player, 'Buy bread')
+    store.add(owner, 'Buy bread')
 
     world.receive_network_event(player, events.list_notes, 3)
 
@@ -54,7 +56,7 @@ describe('server/main.lua', function()
   end)
 
   it('answers deleteNote for a note of the player', function()
-    store.add(player, 'Buy bread')
+    store.add(owner, 'Buy bread')
 
     world.receive_network_event(player, events.delete_note, 4, 1)
 
@@ -62,19 +64,19 @@ describe('server/main.lua', function()
   end)
 
   it('does not delete the note of another player', function()
-    store.add(player, 'Buy bread')
+    store.add(owner, 'Buy bread')
 
     world.receive_network_event(other_player, events.delete_note, 4, 1)
 
     assert.is_false(last_answer().arguments[2].deleted)
-    assert.equal(1, #store.list(player).notes)
+    assert.equal(1, #store.list(owner).notes)
   end)
 
   it('uses the source of the event, never a player id sent by the client', function()
     world.receive_network_event(player, events.add_note, 1, 'Mine', other_player)
 
-    assert.equal(1, #store.list(player).notes)
-    assert.equal(0, #store.list(other_player).notes)
+    assert.equal(1, #store.list(owner).notes)
+    assert.equal(0, #store.list(other_owner).notes)
   end)
 
   it('ignores a request whose source is not a player: another resource triggered it locally', function()
@@ -92,11 +94,12 @@ describe('server/main.lua', function()
   it('ignores a request whose id is not an integer', function()
     world.receive_network_event(player, events.list_notes, 'three')
     world.receive_network_event(player, events.list_notes, 1.5)
+    world.receive_network_event(player, events.list_notes, 1e21)
     world.receive_network_event(player, events.list_notes, nil)
     world.receive_network_event(player, events.add_note, {}, 'Buy bread')
 
     assert.equal(0, #world.sent_to_client)
-    assert.equal(0, #store.list(player).notes)
+    assert.equal(0, #store.list(owner).notes)
   end)
 
   it('answers a request even when its arguments are missing or of the wrong type', function()
@@ -111,20 +114,20 @@ describe('server/main.lua', function()
   end)
 
   it('forgets the notes of a player who drops', function()
-    store.add(player, 'Buy bread')
+    store.add(owner, 'Buy bread')
 
     world.trigger_local_event(player, 'playerDropped', 'Quit')
 
-    assert.same({ notes = {} }, store.list(player))
+    assert.same({ notes = {} }, store.list(owner))
   end)
 
   it('keeps the notes of the players who stay', function()
-    store.add(player, 'Buy bread')
-    store.add(other_player, 'Call Sam')
+    store.add(owner, 'Buy bread')
+    store.add(other_owner, 'Call Sam')
 
     world.trigger_local_event(player, 'playerDropped', 'Quit')
 
-    assert.equal(1, #store.list(other_player).notes)
+    assert.equal(1, #store.list(other_owner).notes)
   end)
 
   it('registers every request event as a network event and nothing else', function()

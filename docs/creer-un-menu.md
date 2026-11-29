@@ -793,14 +793,14 @@ local function answer_player(answer)
     local player = source
     if math.type(request_id) ~= value_types.Integer then return end
     if math.type(player) ~= value_types.Integer or player <= 0 then return end
-    TriggerClientEvent(events.reply, player, request_id, answer(player, argument))
+    TriggerClientEvent(events.reply, player, request_id, answer(tostring(player), argument))
   end
 end
 
 on_net(events.list_notes, answer_player(function(owner) return store.list(owner) end))
 on_net(events.add_note, answer_player(function(owner, title) return store.add(owner, title) end))
 on_net(events.delete_note, answer_player(function(owner, note_id) return store.remove(owner, note_id) end))
-AddEventHandler(player_dropped_event, function() store.purge(source) end)
+AddEventHandler(player_dropped_event, function() store.purge(tostring(source)) end)
 ```
 
 TypeScript, `src/omk_example_ts/server/notes-store.ts` :

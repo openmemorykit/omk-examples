@@ -8,7 +8,7 @@ type Answer = (owner: string, argument: unknown) => unknown
 function answerPlayer(answer: Answer): (requestId: unknown, argument: unknown) => void {
   return (requestId, argument) => {
     const player = source
-    if (!Number.isInteger(requestId) || !Number.isInteger(player) || player <= 0) return
+    if (!Number.isSafeInteger(requestId) || !Number.isSafeInteger(player) || player <= 0) return
     emitNet(NotesEvent.Reply, player, requestId, answer(String(player), argument))
   }
 }
