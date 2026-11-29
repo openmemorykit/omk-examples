@@ -24,7 +24,7 @@ Both have the same screens, ids, texts and files (kebab-case in TypeScript, snak
 
 1. Install `omk_ui` version 0.4.0 or later (see its README, section "Server installation") and keep `ensure omk_ui` above your own resources in `server.cfg`.
 2. Lua example: copy the `omk_example_lua/` folder into `resources/`.
-3. TypeScript example: run `npm run release` (see Commands). It writes `release/omk_example_ts-<version>.zip`: unzip it into `resources/`.
+3. TypeScript example: run `npm run release` (see Commands). It writes `release/omk_example_ts-<version>.zip` and `release/omk_example_lua-<version>.zip` (the Lua folder, with the licence): unzip the one you want into `resources/`.
 4. Add `ensure omk_example_lua` or `ensure omk_example_ts` to `server.cfg`, after `ensure omk_ui`. Start one of them: each adds its own "Notes" entry to the radial menu, so both together would show two.
 
 ## Layout
@@ -54,11 +54,11 @@ tools/test-lua.sh
 
 It builds the image of `tools/lua-test.Dockerfile` (Lua 5.4, busted), checks the syntax of every Lua file with `luac5.4 -p`, then runs the specs.
 
-Build the TypeScript example with `npm run build` (in the same Docker command), and its archive with `npm run release`: it runs `check`, then writes `release/omk_example_ts-<version>.zip`. `npm run export-build -- <folder>` copies both resources, checked, into a folder, for a deployment repository.
+Build the TypeScript example with `npm run build` (in the same Docker command), and the archives with `npm run release`: it runs `check`, then writes `release/omk_example_ts-<version>.zip` and `release/omk_example_lua-<version>.zip`. `npm run export-build -- <folder>` copies both resources, checked, into a folder, for a deployment repository.
 
 ## Dependencies on other OMK repositories
 
-- `omk-ui-sdk`, pinned to the `v0.3.0` tag (`@openmemorykit/ui`).
+- `omk-ui-sdk`, pinned to the `v0.3.1` tag (`@openmemorykit/ui`).
 - `omk_ui` at run time, version 0.4.0 or later (the first one that ships the Lua SDK).
 
 ## License
@@ -93,7 +93,7 @@ Les deux ont les mêmes écrans, les mêmes identifiants, les mêmes textes et l
 
 1. Installe `omk_ui` en version 0.4.0 ou plus récente (voir son README, section « Installation sur un serveur ») et garde `ensure omk_ui` au-dessus de tes propres ressources dans `server.cfg`.
 2. Exemple Lua : copie le dossier `omk_example_lua/` dans `resources/`.
-3. Exemple TypeScript : lance `npm run release` (voir Commandes). Il écrit `release/omk_example_ts-<version>.zip` : décompresse-le dans `resources/`.
+3. Exemple TypeScript : lance `npm run release` (voir Commandes). Il écrit `release/omk_example_ts-<version>.zip` et `release/omk_example_lua-<version>.zip` (le dossier Lua, avec la licence) : décompresse celle que tu veux dans `resources/`.
 4. Ajoute `ensure omk_example_lua` ou `ensure omk_example_ts` à `server.cfg`, après `ensure omk_ui`. Démarre-en un seul : chacun ajoute sa propre entrée « Notes » au menu radial, donc les deux ensemble en montreraient deux.
 
 ## Arborescence
@@ -123,11 +123,11 @@ tools/test-lua.sh
 
 Il construit l'image de `tools/lua-test.Dockerfile` (Lua 5.4, busted), vérifie la syntaxe de chaque fichier Lua avec `luac5.4 -p`, puis lance les specs.
 
-Construis l'exemple TypeScript avec `npm run build` (dans la même commande Docker), et son archive avec `npm run release` : il lance `check`, puis écrit `release/omk_example_ts-<version>.zip`. `npm run export-build -- <dossier>` copie les deux ressources, contrôlées, dans un dossier, pour un dépôt de déploiement.
+Construis l'exemple TypeScript avec `npm run build` (dans la même commande Docker), et les archives avec `npm run release` : il lance `check`, puis écrit `release/omk_example_ts-<version>.zip` et `release/omk_example_lua-<version>.zip`. `npm run export-build -- <dossier>` copie les deux ressources, contrôlées, dans un dossier, pour un dépôt de déploiement.
 
 ## Dépendances vers les autres dépôts OMK
 
-- `omk-ui-sdk`, figé sur l'étiquette `v0.3.0` (`@openmemorykit/ui`).
+- `omk-ui-sdk`, figé sur l'étiquette `v0.3.1` (`@openmemorykit/ui`).
 - `omk_ui` à l'exécution, en version 0.4.0 ou plus récente (la première qui livre le SDK Lua).
 
 ## Licence
