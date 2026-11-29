@@ -1,4 +1,4 @@
--- The two notifications several screens send.
+-- Several screens send these two notifications, so they are written once here.
 local shared = NotesExample.notes_shared
 
 local function notify_title(tone, title)

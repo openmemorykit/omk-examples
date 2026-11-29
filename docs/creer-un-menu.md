@@ -1386,7 +1386,8 @@ Les règles de la page sont là pour le confort du joueur, pas pour la sécurit�
 Lua, `omk_example_lua/client/notes_form.lua` :
 
 ```lua
--- The "Add a note" form. The server checks the title again and answers.
+-- The "Add a note" form. Its rules are a comfort for the player: a client can
+-- send anything, so the server checks the title again and answers.
 local shared = NotesExample.notes_shared
 local screen_ids = shared.screen_ids
 local limits = shared.limits
@@ -1695,7 +1696,7 @@ L'exemple garde cet appel dans un petit fichier, parce que plusieurs écrans s'e
 Lua, `omk_example_lua/client/notes_notify.lua` :
 
 ```lua
--- The two notifications several screens send.
+-- Several screens send these two notifications, so they are written once here.
 local shared = NotesExample.notes_shared
 
 local function notify_title(tone, title)
