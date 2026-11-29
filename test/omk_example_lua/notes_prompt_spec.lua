@@ -73,3 +73,34 @@ describe('notes_prompt', function()
     assert.equal('0 notes', control.last_call('notify').arguments[1].title)
   end)
 end)
+
+describe('notes_prompt when the kit refuses the prompt', function()
+  local control, notes_prompt
+
+  before_each(function()
+    local world, notes_example
+    world, control, notes_example = helpers.load_client()
+    local OmkUi = world.environment.OmkUi
+    control.result_by_call_name.showPrompt = {
+      status = OmkUi.CallStatus.Refused,
+      errors = { { path = 'prompt', code = OmkUi.ContractErrorCode.QuotaExceeded } },
+    }
+    notes_prompt = notes_example.notes_prompt
+  end)
+
+  it('is not shown, so the switch does not say "on" with nothing on screen', function()
+    notes_prompt.set_shown(true)
+
+    assert.equal(1, #control.calls_named('showPrompt'))
+    assert.is_false(notes_prompt.is_shown())
+  end)
+
+  it('is shown again once the kit accepts the prompt after a refusal', function()
+    notes_prompt.set_shown(true)
+    control.result_by_call_name.showPrompt = nil
+
+    notes_prompt.set_shown(true)
+
+    assert.is_true(notes_prompt.is_shown())
+  end)
+end)

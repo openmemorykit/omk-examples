@@ -1,4 +1,4 @@
-import { NotificationTone, PromptMode } from '@openmemorykit/ui/contract'
+import { ContractErrorCode, NotificationTone, PromptMode, refusedCall } from '@openmemorykit/ui/contract'
 import { describe, expect, it, vi } from 'vitest'
 import { createNotesPrompt } from '../../src/omk_example_ts/client/notes-prompt'
 import { NotesId } from '../../src/omk_example_ts/shared/notes-shared'
@@ -29,6 +29,22 @@ describe('notes prompt', () => {
     prompt.setShown(false)
     expect(prompt.isShown()).toBe(false)
     expect(ui.callsNamed('hidePrompt')[0]?.args).toEqual([NotesId.Prompt])
+  })
+
+  it('is not shown when the kit refuses the prompt, so the switch does not say "on" with nothing on screen', () => {
+    const { ui, prompt } = setup()
+    ui.resultByCallName.set('showPrompt', refusedCall([{ path: 'prompt', code: ContractErrorCode.QuotaExceeded }]))
+    prompt.setShown(true)
+    expect(prompt.isShown()).toBe(false)
+  })
+
+  it('is shown again once the kit accepts the prompt after a refusal', () => {
+    const { ui, prompt } = setup()
+    ui.resultByCallName.set('showPrompt', refusedCall([{ path: 'prompt', code: ContractErrorCode.QuotaExceeded }]))
+    prompt.setShown(true)
+    ui.resultByCallName.delete('showPrompt')
+    prompt.setShown(true)
+    expect(prompt.isShown()).toBe(true)
   })
 
   it('notifies how many notes the player has when the hold completes', async () => {

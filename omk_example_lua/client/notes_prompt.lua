@@ -27,11 +27,12 @@ local function count_notes()
 end
 
 local function set_shown(shown)
-  prompt_shown = shown
-  if prompt_shown then
-    OmkUi.showPrompt(count_notes_prompt, count_notes)
+  if shown then
+    local result = OmkUi.showPrompt(count_notes_prompt, count_notes)
+    prompt_shown = result.status == OmkUi.CallStatus.Done
   else
     OmkUi.hidePrompt(screen_ids.prompt)
+    prompt_shown = false
   end
 end
 

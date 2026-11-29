@@ -1725,7 +1725,7 @@ export function notifyServerDidNotAnswer(ui: UiClient): void {
 
 Une seule invite est visible à la fois : la dernière montrée. Une ressource peut en avoir 4. `hidePrompt(promptId)` la retire.
 
-`onComplete` tourne à chaque fois que le joueur termine le maintien, tant que l'invite est affichée. Appelle `hidePrompt` pour l'arrêter. Dans l'exemple, éteindre « Show prompt » le fait.
+`onComplete` tourne à chaque fois que le joueur termine le maintien, tant que l'invite est affichée. Appelle `hidePrompt` pour l'arrêter. Dans l'exemple, éteindre « Show prompt » le fait. L'exemple garde l'interrupteur allumé seulement si le kit a accepté l'invite : si `showPrompt` est refusé (`QuotaExceeded`, par exemple), l'interrupteur reste éteint.
 
 Lua, `omk_example_lua/client/notes_prompt.lua` :
 
@@ -1759,11 +1759,12 @@ local function count_notes()
 end
 
 local function set_shown(shown)
-  prompt_shown = shown
-  if prompt_shown then
-    OmkUi.showPrompt(count_notes_prompt, count_notes)
+  if shown then
+    local result = OmkUi.showPrompt(count_notes_prompt, count_notes)
+    prompt_shown = result.status == OmkUi.CallStatus.Done
   else
     OmkUi.hidePrompt(screen_ids.prompt)
+    prompt_shown = false
   end
 end
 
@@ -1776,7 +1777,7 @@ NotesExample.notes_prompt = {
 TypeScript, `src/omk_example_ts/client/notes-prompt.ts` :
 
 ```ts
-import { ContractVersion, NotificationTone, PromptMode, type Prompt } from '@openmemorykit/ui/contract'
+import { CallStatus, ContractVersion, NotificationTone, PromptMode, type Prompt } from '@openmemorykit/ui/contract'
 import type { UiClient } from '@openmemorykit/ui/sdk/core'
 import { NotesId } from '../shared/notes-shared'
 import { notifyServerDidNotAnswer, notifyTitle } from './notes-notify'
@@ -1799,7 +1800,7 @@ function countTitle(count: number): string {
 }
 
 export function createNotesPrompt(ui: UiClient, link: NotesServerLink): NotesPrompt {
-  let shown = false
+  let promptShown = false
 
   async function countNotes(): Promise<void> {
     const result = await link.listNotes()
@@ -1808,11 +1809,15 @@ export function createNotesPrompt(ui: UiClient, link: NotesServerLink): NotesPro
   }
 
   return {
-    isShown: () => shown,
-    setShown(nextShown) {
-      shown = nextShown
-      if (shown) ui.showPrompt(COUNT_NOTES_PROMPT, () => void countNotes())
-      else ui.hidePrompt(NotesId.Prompt)
+    isShown: () => promptShown,
+    setShown(shown) {
+      if (shown) {
+        const result = ui.showPrompt(COUNT_NOTES_PROMPT, () => void countNotes())
+        promptShown = result.status === CallStatus.Done
+      } else {
+        ui.hidePrompt(NotesId.Prompt)
+        promptShown = false
+      }
     },
   }
 }
@@ -2041,11 +2046,12 @@ Lua, `omk_example_lua/client/notes_prompt.lua` :
 
 ```lua
 local function set_shown(shown)
-  prompt_shown = shown
-  if prompt_shown then
-    OmkUi.showPrompt(count_notes_prompt, count_notes)
+  if shown then
+    local result = OmkUi.showPrompt(count_notes_prompt, count_notes)
+    prompt_shown = result.status == OmkUi.CallStatus.Done
   else
     OmkUi.hidePrompt(screen_ids.prompt)
+    prompt_shown = false
   end
 end
 ```
@@ -2053,9 +2059,13 @@ end
 TypeScript, `src/omk_example_ts/client/notes-prompt.ts` :
 
 ```ts
-      shown = nextShown
-      if (shown) ui.showPrompt(COUNT_NOTES_PROMPT, () => void countNotes())
-      else ui.hidePrompt(NotesId.Prompt)
+      if (shown) {
+        const result = ui.showPrompt(COUNT_NOTES_PROMPT, () => void countNotes())
+        promptShown = result.status === CallStatus.Done
+      } else {
+        ui.hidePrompt(NotesId.Prompt)
+        promptShown = false
+      }
     },
   }
 ```
