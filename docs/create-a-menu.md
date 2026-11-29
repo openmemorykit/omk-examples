@@ -1966,7 +1966,7 @@ function nextPageLinks(view: ListView): Item[] {
 
 ## Step 11: When `omk_ui` restarts or your resource stops
 
-Three things can happen. Here is what the kit and the SDK do, and what you must do.
+Three cases are possible: a resource with `dependency 'omk_ui'`, a resource without it, and a reload of the kit's page. Here is what the kit and the SDK do, and what you must do.
 
 ### A resource that follows this guide
 
@@ -1994,7 +1994,9 @@ A reload of the kit's page (after an error, for example) is not a restart of the
 
 ### What the examples do
 
-The examples declare the dependency, so they stop with the kit: nothing runs and no `onClose` is called. Start them again with `ensure`. The paths of a resource without the dependency are still in the code below, and you can read them as a model: the list has no `onClose`, so nothing happens. The form's `onClose` brings the list back only for `ClosedByOwner`, so after `KitStopped` it does not reopen anything. A deletion that was waiting for its confirmation simply stops, because `confirm` returned `false`. After a restart of `omk_ui`, the prompt is gone but the example still remembers that it was shown: switch it off and on again in the list.
+The examples declare the dependency, so they stop with the kit. No `onClose` is called. Start them again with `ensure`.
+
+The code below also handles a resource without the dependency, where the kit stops alone. Then the list has no `onClose`, so nothing happens. The form's `onClose` brings the list back only for `ClosedByOwner`, so after `KitStopped` it does not reopen anything. A deletion that was waiting for its confirmation simply stops, because `confirm` returned `false`. The prompt is gone after the restart of `omk_ui`, but the example still remembers that it was shown: switch it off and on again in the list.
 
 Lua, `omk_example_lua/client/notes_form.lua`:
 

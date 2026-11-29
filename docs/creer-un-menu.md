@@ -1966,7 +1966,7 @@ function nextPageLinks(view: ListView): Item[] {
 
 ## Étape 11 : quand `omk_ui` redémarre ou que ta ressource s'arrête
 
-Trois choses peuvent arriver. Voici ce que font le kit et le SDK, et ce que tu dois faire.
+Trois cas sont possibles : une ressource avec `dependency 'omk_ui'`, une ressource sans elle, et un rechargement de la page du kit. Voici ce que font le kit et le SDK, et ce que tu dois faire.
 
 ### Une ressource qui suit ce guide
 
@@ -1994,7 +1994,9 @@ Un rechargement de la page du kit (après une erreur, par exemple) n'est pas un 
 
 ### Ce que font les exemples
 
-Les exemples déclarent la dépendance, donc ils s'arrêtent avec le kit : rien ne tourne et aucun `onClose` n'est appelé. Relance-les avec `ensure`. Les chemins d'une ressource sans la dépendance sont quand même dans le code ci-dessous, et tu peux les lire comme un modèle : la liste n'a pas de `onClose`, donc rien ne se passe. Le `onClose` du formulaire ne ramène la liste que pour `ClosedByOwner`, donc après `KitStopped` il ne rouvre rien. Une suppression qui attendait sa confirmation s'arrête simplement, parce que `confirm` a rendu `false`. Après un redémarrage d'`omk_ui`, l'invite a disparu mais l'exemple se souvient encore qu'elle était montrée : éteins-la et rallume-la dans la liste.
+Les exemples déclarent la dépendance, donc ils s'arrêtent avec le kit. Aucun `onClose` n'est appelé. Relance-les avec `ensure`.
+
+Le code ci-dessous gère aussi une ressource sans la dépendance, où le kit s'arrête seul. Alors la liste n'a pas de `onClose`, donc rien ne se passe. Le `onClose` du formulaire ne ramène la liste que pour `ClosedByOwner`, donc après `KitStopped` il ne rouvre rien. Une suppression qui attendait sa confirmation s'arrête simplement, parce que `confirm` a rendu `false`. L'invite a disparu après le redémarrage d'`omk_ui`, mais l'exemple se souvient encore qu'elle était montrée : éteins-la et rallume-la dans la liste.
 
 Lua, `omk_example_lua/client/notes_form.lua` :
 
