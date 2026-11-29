@@ -20,7 +20,7 @@
     "export-build": "node tools/export-build.mjs"
   },
   "dependencies": {
-    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.3.0"
+    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.3.1"
   },
   "devDependencies": {
     "@citizenfx/client": "2.0.38781-1",

@@ -27,16 +27,18 @@ describe('the fake OmkUi', function()
       OmkUi, control = fake_omk_ui.new(world)
     end)
 
-    it('runs the handler of a prompt for one completion only', function()
+    it('runs the handler of a prompt at each completion until hidePrompt', function()
       local completions = 0
       OmkUi.showPrompt({ version = OmkUi.ContractVersion.V1, id = 'notes.prompt', label = 'Hold', mode = OmkUi.PromptMode.Hold }, function()
         completions = completions + 1
       end)
 
       control.complete_prompt('notes.prompt')
+      control.complete_prompt('notes.prompt')
       world.run_threads()
 
-      assert.equal(1, completions)
+      assert.equal(2, completions)
+      OmkUi.hidePrompt('notes.prompt')
       assert.has_error(function() control.complete_prompt('notes.prompt') end)
     end)
 
