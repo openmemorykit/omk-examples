@@ -43,7 +43,7 @@ For the complete contract, read [the specification](https://github.com/openmemor
 | Text length | Counted by `utf8.len`. | Counted by `length`. |
 | Global names | The only global created by the SDK is `OmkUi`. The example creates only `NotesExample`. | Modules: no global name. |
 
-About the text length: the kit counts text in UTF-16 units, as JavaScript does. `utf8.len` counts code points. They differ for characters outside the basic plane, such as most emoji: one emoji is 2 units for the kit and 1 for `utf8.len`. A title of one emoji and one letter passes the kit's rule "at least 3 characters" (2 + 1 units), but the Lua server counts 2 and refuses it. The server's answer wins, and the example shows the server's message under the field.
+About the text length: the kit counts text in UTF-16 units, as JavaScript does. `utf8.len` counts code points. They differ for characters outside the basic plane, such as most emoji: one emoji is 2 units for the kit and 1 for `utf8.len`. A title of one emoji and one letter passes the kit's rule "at least 3 characters" (2 + 1 units), but the Lua server counts 2 and refuses it. The server's answer wins, and the example shows the server's message under the field. The other way round, 40 emoji pass the Lua server (40 code points) but count 80 units for the kit, more than the 64 that the label of a list line can hold: the kit then refuses the list of that player. Only a forged request can send this, because the form stops at 40 units. The spec `accepts 40 emoji` in `notes_store_spec.lua` keeps this difference on purpose.
 
 **One SDK per resource.** Never load the Lua SDK and the TypeScript SDK in the same resource: both register the `omk_ui_reply` export (the one the kit calls to send replies), and the last one silently wins.
 
@@ -898,7 +898,7 @@ type Answer = (owner: string, argument: unknown) => unknown
 function answerPlayer(answer: Answer): (requestId: unknown, argument: unknown) => void {
   return (requestId, argument) => {
     const player = source
-    if (!Number.isInteger(requestId) || !Number.isInteger(player) || player <= 0) return
+    if (!Number.isSafeInteger(requestId) || !Number.isSafeInteger(player) || player <= 0) return
     emitNet(NotesEvent.Reply, player, requestId, answer(String(player), argument))
   }
 }

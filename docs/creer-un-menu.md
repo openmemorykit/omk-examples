@@ -43,7 +43,7 @@ Pour le contrat complet, lis [la spécification](https://github.com/openmemoryki
 | Longueur d'un texte | Comptée par `utf8.len`. | Comptée par `length`. |
 | Noms globaux | La seule globale créée par le SDK est `OmkUi`. L'exemple ne crée que `NotesExample`. | Des modules : aucun nom global. |
 
-À propos de la longueur des textes : le kit compte en unités UTF-16, comme JavaScript. `utf8.len` compte des points de code. Les deux diffèrent pour les caractères hors du plan de base, comme la plupart des emoji : un emoji vaut 2 unités pour le kit et 1 pour `utf8.len`. Un titre d'un emoji et d'une lettre passe la règle du kit « au moins 3 caractères » (2 + 1 unités), mais le serveur Lua compte 2 et le refuse. La réponse du serveur l'emporte, et l'exemple montre le message du serveur sous le champ.
+À propos de la longueur des textes : le kit compte en unités UTF-16, comme JavaScript. `utf8.len` compte des points de code. Les deux diffèrent pour les caractères hors du plan de base, comme la plupart des emoji : un emoji vaut 2 unités pour le kit et 1 pour `utf8.len`. Un titre d'un emoji et d'une lettre passe la règle du kit « au moins 3 caractères » (2 + 1 unités), mais le serveur Lua compte 2 et le refuse. La réponse du serveur l'emporte, et l'exemple montre le message du serveur sous le champ. Dans l'autre sens, 40 emoji passent le serveur Lua (40 points de code) mais comptent 80 unités pour le kit, plus que les 64 que peut porter le libellé d'une ligne de la liste : le kit refuse alors la liste de ce joueur. Seule une requête forgée peut l'envoyer, car le formulaire s'arrête à 40 unités. Le test `accepts 40 emoji` de `notes_store_spec.lua` garde cet écart exprès.
 
 **Un seul SDK par ressource.** Ne charge jamais le SDK Lua et le SDK TypeScript dans la même ressource : tous deux enregistrent l'export `omk_ui_reply` (celui que le kit appelle pour envoyer les réponses), et le dernier gagne sans bruit.
 
@@ -898,7 +898,7 @@ type Answer = (owner: string, argument: unknown) => unknown
 function answerPlayer(answer: Answer): (requestId: unknown, argument: unknown) => void {
   return (requestId, argument) => {
     const player = source
-    if (!Number.isInteger(requestId) || !Number.isInteger(player) || player <= 0) return
+    if (!Number.isSafeInteger(requestId) || !Number.isSafeInteger(player) || player <= 0) return
     emitNet(NotesEvent.Reply, player, requestId, answer(String(player), argument))
   }
 }
