@@ -929,6 +929,8 @@ on('playerDropped', () => store.purge(String(source)))
 
 Tous les gestionnaires sont facultatifs. Un panneau a besoin de `version`, `kind`, `id`, `title` et `items`. Chaque élément a un `kind`, un `id` unique dans le panneau et un `label`. La liste utilise trois sortes d'élément : un `Toggle` (un interrupteur, avec une `value` qui vaut `true` ou `false`), une `Action` (un bouton, avec une `variant` qui règle son aspect) et des lignes `Link` (un libellé avec une `value` à droite, ici le numéro de la note ; la `value` est facultative). Un lien mène quelque part : c'est ce que le joueur choisit pour ouvrir une note. Choisir une ligne ne ferme pas le panneau : pour le fermer, appelle `closePanel(panelId)` dans `onSelect`, comme le fait l'étape 7.
 
+Une valeur de champ est un texte ou `true`/`false`. La vérification propre du SDK Lua laisse passer un nombre (sauf NaN), mais le contrat le refuse : ne compte jamais sur un nombre comme valeur de champ. Les longueurs diffèrent aussi un peu : en Lua le SDK compte un texte en caractères (points de code), le kit en unités UTF-16, donc un texte de 500 émojis passe en Lua puis est refusé par le kit (`callRefused`).
+
 Les fonctions qui construisent le panneau ne font que lire des données et rendre une table, donc le panneau se teste facilement. Les notes et la page courante sont gardées dans une seule valeur, `view`, remplacée en entier.
 
 Lua, `omk_example_lua/client/notes_list.lua` :
@@ -2162,6 +2164,8 @@ Le SDK écrit `[omk_ui sdk] <kind>: <detail>` (en anglais) quand quelque chose n
 | `submitFailed` | `onSubmit` a échoué ou n'a pas rendu un `FormResult`. Le joueur voit un refus générique. |
 | `callRefused` | Un appel que le SDK a fait pour toi a été refusé : une confirmation, la réponse d'un formulaire, ou une entrée radiale enregistrée de nouveau. |
 | `invalidCallResult` | La réponse du kit à un appel n'a pas pu être lue. |
+| `handlerFailed` | Lua seulement. Un gestionnaire a levé une erreur : le SDK l'a attrapée et les réponses suivantes tournent toujours. |
+| `refused` | Lua seulement. Un appel que tu as fait a été refusé : la ligne donne l'appel, puis le chemin et le code de chaque erreur (`[omk_ui sdk] refused openPanel: ...`). |
 
 ### Un seul SDK par ressource
 
@@ -2452,4 +2456,4 @@ Un vocabulaire est une liste fermée de valeurs. En Lua ce sont des tables d'`Om
 - [`omk_ui`](https://github.com/openmemorykit/omk_ui#readme) : installation, réglages, commandes console et SDK Lua.
 - [`omk-ui-sdk`](https://github.com/openmemorykit/omk-ui-sdk#readme) : le contrat, la validation et le SDK TypeScript.
 
-Quand ta ressource dépasse ces exemples à plat, lis [`omk_access`](https://github.com/openmemorykit/omk_access), la liste blanche d'OMK. Elle est écrite en couches : les règles dans un dossier, les cas d'usage dans un autre, les adaptateurs vers FiveM et vers le kit dans un troisième, et un seul fichier qui les relie.
+Quand ta ressource dépasse ces exemples à plat, lis [`omk_access`](https://github.com/openmemorykit/omk_access), la ressource de liste blanche et de file d'OMK. C'est l'exemple de référence d'une ressource de taille réelle, écrite en couches : les règles dans un dossier, les cas d'usage dans un autre, les adaptateurs vers FiveM et vers le kit dans un troisième, et un fichier qui les relie.
