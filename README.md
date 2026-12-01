@@ -4,7 +4,7 @@ Example resources for `omk_ui`, the NUI kit of OMK, an open source FiveM suite w
 
 ## Status
 
-Version 0.1.0. Both examples cover the whole kit API: a radial entry, a list with pages, a sub-menu, a form with rules and a server that checks again, a confirmation, notifications and a "Hold [E]" prompt. They are tested with the fake kits of `test/support/`. To see a real resource built the same way, read [`omk_access`](https://github.com/openmemorykit/omk_access), OMK's whitelist and queue resource.
+Version 0.1.1. Both examples cover the whole kit API: a radial entry, a list with pages, a sub-menu, a form with rules and a server that checks again, a confirmation, notifications and a "Hold [E]" prompt. They are tested with the fake kits of `test/support/`. To see a real resource built the same way, read [`omk_access`](https://github.com/openmemorykit/omk_access), OMK's whitelist and queue resource.
 
 ## The guide
 
@@ -73,7 +73,7 @@ Ressources d'exemple pour `omk_ui`, le kit NUI d'OMK, une suite FiveM open sourc
 
 ## État
 
-Version 0.1.0. Les deux exemples couvrent toute l'API du kit : une entrée radiale, une liste avec des pages, un sous-menu, un formulaire avec des règles et un serveur qui revérifie, une confirmation, des notifications et une invite « Maintenir [E] ». Ils sont testés avec les faux kits de `test/support/`. Pour voir une vraie ressource construite de la même façon, lis [`omk_access`](https://github.com/openmemorykit/omk_access), la ressource de liste blanche et de file d'OMK.
+Version 0.1.1. Les deux exemples couvrent toute l'API du kit : une entrée radiale, une liste avec des pages, un sous-menu, un formulaire avec des règles et un serveur qui revérifie, une confirmation, des notifications et une invite « Maintenir [E] ». Ils sont testés avec les faux kits de `test/support/`. Pour voir une vraie ressource construite de la même façon, lis [`omk_access`](https://github.com/openmemorykit/omk_access), la ressource de liste blanche et de file d'OMK.
 
 ## Le guide
 
