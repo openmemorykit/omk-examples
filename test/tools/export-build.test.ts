@@ -137,7 +137,7 @@ describe('tools/export-build: the destination', () => {
 
   it('refuses the source project itself as destination', () => {
     const root = project()
-    expect(() => exportBuild(root, root)).toThrow('destination')
+    expect(() => exportBuild(root, root)).toThrow(`destination ${root} : it cannot contain or be inside the delivered project`)
   })
 
   it('refuses a destination named like ..x inside the delivered folder', () => {
@@ -180,14 +180,14 @@ describe('tools/export-build: links', () => {
   })
 
   it('refuses a destination that is a link, even to a harmless folder', () => {
-    expect(() => exportBuild(project(), linkTo(destination()))).toThrow('lien symbolique')
+    expect(() => exportBuild(project(), linkTo(destination()))).toThrow('is a symbolic link, refused')
   })
 
   it.each([TYPESCRIPT_FOLDER, LUA_FOLDER])('refuses a destination whose %s is a link, and does not write through it', (folder) => {
     const target = destination()
     const elsewhere = destination()
     symlinkSync(elsewhere, join(target, folder))
-    expect(() => exportBuild(project('', true), target)).toThrow('lien symbolique')
+    expect(() => exportBuild(project('', true), target)).toThrow('is a symbolic link, refused')
     expect(readdirSync(elsewhere)).toEqual([])
   })
 
@@ -248,7 +248,7 @@ describe('tools/export-build: the command line', () => {
   it('fails without a destination, or with two', () => {
     const run = spawnSync('node', [script], { cwd: project(), encoding: 'utf8' })
     expect(run.status).toBe(1)
-    expect(run.stderr).toContain('destination')
+    expect(run.stderr).toContain('destination missing. usage : node tools/export-build.mjs <destination>')
     expect(spawnSync('node', [script, destination(), destination()], { cwd: project() }).status).toBe(1)
   })
 
@@ -260,6 +260,7 @@ describe('tools/export-build: the command line', () => {
     const target = destination()
     const run = spawnSync('node', [scriptThroughLink('export-build.mjs'), target], { cwd: project(), encoding: 'utf8' })
     expect(run.status).toBe(0)
+    expect(run.stdout).toMatch(/\d+ files exported to /)
     expect(listing(join(target, TYPESCRIPT_FOLDER))).toContain('dist/client.js')
   })
 

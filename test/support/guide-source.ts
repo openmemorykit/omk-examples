@@ -84,9 +84,14 @@ function natureOfLine(line: string): string {
   return line.trim().length === 0 ? 'blank' : `paragraph:${codeSpans}`
 }
 
-function proseLinesOf(segment: string, followsBlock: boolean, precedesBlock: boolean): string[] {
+interface BlockNeighbours {
+  readonly followsBlock: boolean
+  readonly precedesBlock: boolean
+}
+
+function proseLinesOf(segment: string, neighbours: BlockNeighbours): string[] {
   const lines = segment.split(LINE_BREAK)
-  return lines.slice(followsBlock ? 1 : 0, precedesBlock ? -1 : undefined)
+  return lines.slice(neighbours.followsBlock ? 1 : 0, neighbours.precedesBlock ? -1 : undefined)
 }
 
 export function lineNaturesOf(markdown: string): string[] {
@@ -94,9 +99,9 @@ export function lineNaturesOf(markdown: string): string[] {
   let segmentStart = 0
   let followsBlock = false
   for (const block of markdown.matchAll(FENCED_BLOCK)) {
-    natures.push(...proseLinesOf(markdown.slice(segmentStart, block.index), followsBlock, true).map(natureOfLine), `code:${block[1] ?? ''}`)
+    natures.push(...proseLinesOf(markdown.slice(segmentStart, block.index), { followsBlock, precedesBlock: true }).map(natureOfLine), `code:${block[1] ?? ''}`)
     segmentStart = block.index + block[0].length
     followsBlock = true
   }
-  return [...natures, ...proseLinesOf(markdown.slice(segmentStart), followsBlock, false).map(natureOfLine)]
+  return [...natures, ...proseLinesOf(markdown.slice(segmentStart), { followsBlock, precedesBlock: false }).map(natureOfLine)]
 }
