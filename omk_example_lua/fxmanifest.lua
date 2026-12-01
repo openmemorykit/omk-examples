@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'omk_example_lua'
 description 'OMK example: a notes menu written in Lua with the omk_ui SDK'
-version '0.1.0'
+version '0.1.1'
 repository 'https://github.com/openmemorykit/omk-examples'
 license 'MIT'
 

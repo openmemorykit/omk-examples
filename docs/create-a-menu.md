@@ -93,7 +93,7 @@ lua54 'yes'
 
 name 'omk_example_lua'
 description 'OMK example: a notes menu written in Lua with the omk_ui SDK'
-version '0.1.0'
+version '0.1.1'
 repository 'https://github.com/openmemorykit/omk-examples'
 license 'MIT'
 
@@ -241,7 +241,7 @@ lua54 'yes'
 
 name 'omk_example_ts'
 description 'OMK example: a notes menu written in TypeScript with the omk_ui SDK'
-version '0.1.0'
+version '0.1.1'
 repository 'https://github.com/openmemorykit/omk-examples'
 license 'MIT'
 
@@ -928,6 +928,8 @@ on('playerDropped', () => store.purge(String(source)))
 - `onClose(reason)`: the panel is gone. `reason` says why (`CloseReason`: `Back` when the player went back, `CloseAll` when they closed everything, `ClosedByOwner` when your resource closed it, `RadialSelection` when the player picked a radial entry, `Discarded` when the kit dropped it, `KitStopped` when the kit stopped).
 
 All handlers are optional. A panel needs `version`, `kind`, `id`, `title` and `items`. Every item has a `kind` and an `id` that is unique inside the panel, and a `label`. The list uses three kinds of item: a `Toggle` (a switch, with a `value` that is `true` or `false`), an `Action` (a button, with a `variant` that sets its look) and `Link` lines (a label with a `value` on the right, here the note's number; the `value` is optional). A link leads somewhere: it is what the player chooses to open a note. Choosing a line does not close the panel: to close it, call `closePanel(panelId)` in `onSelect`, as step 7 does.
+
+Field values are text or `true`/`false`. The Lua SDK's own check lets a number through (NaN excepted), but the contract refuses it, so never rely on a number as a field value. Lengths differ a little too: in Lua the SDK counts a text in characters (code points), the kit in UTF-16 units, so a text of 500 emojis passes in Lua and is then refused by the kit (`callRefused`).
 
 The functions that build the panel only read data and return a table, so the panel is easy to test. The notes and the current page are kept in one value, `view`, which is replaced as a whole.
 
@@ -2162,6 +2164,8 @@ The SDK prints `[omk_ui sdk] <kind>: <detail>` (in English) when something is wr
 | `submitFailed` | `onSubmit` failed or returned something that is not a `FormResult`. The player sees a generic refusal. |
 | `callRefused` | A call the SDK made for you was refused: a confirmation, the answer to a form, or a radial entry registered again. |
 | `invalidCallResult` | The kit's answer to a call could not be read. |
+| `handlerFailed` | Lua only. A handler raised an error: the SDK caught it and the next replies still run. |
+| `refused` | Lua only. A call you made was refused: the line gives the call, then the path and the code of each error (`[omk_ui sdk] refused openPanel: ...`). |
 
 ### One SDK per resource
 
@@ -2452,4 +2456,4 @@ A vocabulary is a closed list of values. In Lua they are tables of `OmkUi` (`Omk
 - [`omk_ui`](https://github.com/openmemorykit/omk_ui#readme): installation, settings, console commands and the Lua SDK.
 - [`omk-ui-sdk`](https://github.com/openmemorykit/omk-ui-sdk#readme): the contract, the validation and the TypeScript SDK.
 
-When your resource outgrows these flat examples, read [`omk_access`](https://github.com/openmemorykit/omk_access), the whitelist of OMK. It is written in layers: the rules in one folder, the use cases in another, the adapters to FiveM and to the kit in a third, and one file that wires them together.
+When your resource outgrows these flat examples, read [`omk_access`](https://github.com/openmemorykit/omk_access), OMK's whitelist and queue resource. It is the reference example of a real-size resource, written in layers: the rules in one folder, the use cases in another, the adapters to FiveM and to the kit in a third, and one file that wires them together.
