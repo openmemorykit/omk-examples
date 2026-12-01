@@ -26,6 +26,12 @@ function uiClientMethods(): string[] {
   return [...(declaration[1] ?? '').matchAll(/^ {2}(\w+)\(/gm)].map((match) => match[1] ?? '')
 }
 
+function positionOfHeading(guide: string, heading: string): number {
+  const position = guide.indexOf(heading)
+  expect(position, `heading ${heading} is in the guide`).toBeGreaterThanOrEqual(0)
+  return position
+}
+
 function vocabularyNames(): string[] {
   const fixture = JSON.parse(readFileSync(`${KIT_PACKAGE}/fixtures/vocabularies.json`, 'utf8')) as Record<string, unknown>
   return Object.keys(fixture)
@@ -62,13 +68,13 @@ describe.each(GUIDES)('$name', ({ path, referenceHeading, otherGuide, radialHead
   })
 
   it('gives a command to check the files before step 3, not only at the end of step 9', () => {
-    const beforeRadial = guide.slice(0, guide.indexOf(radialHeading))
+    const beforeRadial = guide.slice(0, positionOfHeading(guide, radialHeading))
 
     expect(codeBlocksOf(beforeRadial).some((block) => block.language === SHELL_LANGUAGE && block.code.includes(LUA_SYNTAX_CHECK))).toBe(true)
   })
 
   it('tells in step 3 how the radial entry comes back after a restart of the kit: with ensure', () => {
-    const step3 = guide.slice(guide.indexOf(radialHeading), guide.indexOf(listHeading))
+    const step3 = guide.slice(positionOfHeading(guide, radialHeading), positionOfHeading(guide, listHeading))
 
     expect(step3).toContain(ENSURE_COMMAND)
   })
