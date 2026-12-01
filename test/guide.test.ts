@@ -73,6 +73,12 @@ describe.each(GUIDES)('$name', ({ path, referenceHeading, otherGuide, radialHead
     expect(codeBlocksOf(beforeRadial).some((block) => block.language === SHELL_LANGUAGE && block.code.includes(LUA_SYNTAX_CHECK))).toBe(true)
   })
 
+  it('gives the Lua syntax command once, and sends the end of step 9 back to it', () => {
+    const occurrences = codeBlocksOf(guide).filter((block) => block.code.includes(LUA_SYNTAX_CHECK))
+
+    expect(occurrences).toHaveLength(1)
+  })
+
   it('tells in step 3 how the radial entry comes back after a restart of the kit: with ensure', () => {
     const step3 = guide.slice(positionOfHeading(guide, radialHeading), positionOfHeading(guide, listHeading))
 
