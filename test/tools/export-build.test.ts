@@ -197,7 +197,7 @@ describe('tools/export-build: links', () => {
     writeFileSync(secret, 'secret')
     symlinkSync(secret, join(root, TYPESCRIPT_FOLDER, 'dist', 'leak.js'))
     const target = destination()
-    expect(() => exportBuild(root, target)).toThrow('lien symbolique')
+    expect(() => exportBuild(root, target)).toThrow('is a symbolic link, refused')
     expect(readdirSync(target)).toEqual([])
   })
 
@@ -206,10 +206,10 @@ describe('tools/export-build: links', () => {
     writeFileSync(secret, 'secret')
     const withLinkedFile = project('', true)
     symlinkSync(secret, join(withLinkedFile, LUA_FOLDER, 'leak.lua'))
-    expect(() => exportBuild(withLinkedFile, destination())).toThrow('lien symbolique')
+    expect(() => exportBuild(withLinkedFile, destination())).toThrow('is a symbolic link, refused')
     const withLinkedFolder = project()
     symlinkSync(destination(), join(withLinkedFolder, LUA_FOLDER))
-    expect(() => exportBuild(withLinkedFolder, destination())).toThrow('lien symbolique')
+    expect(() => exportBuild(withLinkedFolder, destination())).toThrow('is a symbolic link, refused')
   })
 
   it('writes nothing when the licence is missing at the root of the project', () => {
