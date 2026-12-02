@@ -217,7 +217,7 @@ Create `package.json`. The three blocks below are extracts of the example's `pac
 
 ```json
   "dependencies": {
-    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.3.2"
+    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.4.0"
   },
   "devDependencies": {
     "@citizenfx/client": "2.0.38781-1",

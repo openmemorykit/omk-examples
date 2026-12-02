@@ -58,7 +58,7 @@ Build the TypeScript example with `npm run build` (in the same Docker command), 
 
 ## Dependencies on other OMK repositories
 
-- `omk-ui-sdk`, pinned to the `v0.3.2` tag (`@openmemorykit/ui`).
+- `omk-ui-sdk`, pinned to the `v0.4.0` tag (`@openmemorykit/ui`).
 - `omk_ui` at run time, version 0.4.0 or later (the first one that ships the Lua SDK).
 
 ## License
@@ -127,7 +127,7 @@ Construis l'exemple TypeScript avec `npm run build` (dans la même commande Dock
 
 ## Dépendances vers les autres dépôts OMK
 
-- `omk-ui-sdk`, figé sur l'étiquette `v0.3.2` (`@openmemorykit/ui`).
+- `omk-ui-sdk`, figé sur l'étiquette `v0.4.0` (`@openmemorykit/ui`).
 - `omk_ui` à l'exécution, en version 0.4.0 ou plus récente (la première qui livre le SDK Lua).
 
 ## Licence
