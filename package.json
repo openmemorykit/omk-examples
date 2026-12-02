@@ -1,6 +1,6 @@
 {
   "name": "omk-examples",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -20,7 +20,7 @@
     "export-build": "node tools/export-build.mjs"
   },
   "dependencies": {
-    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.3.2"
+    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.4.0"
   },
   "devDependencies": {
     "@citizenfx/client": "2.0.38781-1",

@@ -93,7 +93,7 @@ lua54 'yes'
 
 name 'omk_example_lua'
 description 'OMK example: a notes menu written in Lua with the omk_ui SDK'
-version '0.1.1'
+version '0.1.2'
 repository 'https://github.com/openmemorykit/omk-examples'
 license 'MIT'
 
@@ -217,7 +217,7 @@ Create `package.json`. The three blocks below are extracts of the example's `pac
 
 ```json
   "dependencies": {
-    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.3.2"
+    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.4.0"
   },
   "devDependencies": {
     "@citizenfx/client": "2.0.38781-1",
@@ -241,7 +241,7 @@ lua54 'yes'
 
 name 'omk_example_ts'
 description 'OMK example: a notes menu written in TypeScript with the omk_ui SDK'
-version '0.1.1'
+version '0.1.2'
 repository 'https://github.com/openmemorykit/omk-examples'
 license 'MIT'
 
@@ -2411,7 +2411,7 @@ Every function of the SDK, in Lua and in TypeScript. They have the same names.
 | `removeRadialEntry(entryId)` | Removes your radial entry. | `CallResult` | none |
 | `showPrompt(prompt, onComplete)` | Shows a prompt. | `CallResult` | `onComplete()`, at each completion |
 | `hidePrompt(promptId)` | Hides your prompt. | `CallResult` | none |
-| `version()` | Asks the kit for its versions. | `{ kit, contract }`, or `nil` / `null` when the kit does not answer. `contract` is a list of the contract versions the kit knows. | none |
+| `version()` | Asks the kit for its versions. | `{ kit, contract }`, or `nil` / `null` when the kit does not answer. `contract` lists the contract versions the kit knows; in TypeScript, only those this SDK knows too (unknown versions are dropped). | none |
 
 ### Item kinds
 
