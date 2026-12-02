@@ -16,7 +16,7 @@ describe('fxmanifest.lua', function()
 
   it('names the resource and carries the same version, repository and license as the TypeScript one', function()
     assert.equal('omk_example_lua', manifest.fields.name)
-    assert.equal('0.1.1', manifest.fields.version)
+    assert.equal('0.1.2', manifest.fields.version)
     assert.equal('https://github.com/openmemorykit/omk-examples', manifest.fields.repository)
     assert.equal('MIT', manifest.fields.license)
     assert.is_string(manifest.fields.description)

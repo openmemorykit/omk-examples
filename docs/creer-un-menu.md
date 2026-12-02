@@ -93,7 +93,7 @@ lua54 'yes'
 
 name 'omk_example_lua'
 description 'OMK example: a notes menu written in Lua with the omk_ui SDK'
-version '0.1.1'
+version '0.1.2'
 repository 'https://github.com/openmemorykit/omk-examples'
 license 'MIT'
 
@@ -241,7 +241,7 @@ lua54 'yes'
 
 name 'omk_example_ts'
 description 'OMK example: a notes menu written in TypeScript with the omk_ui SDK'
-version '0.1.1'
+version '0.1.2'
 repository 'https://github.com/openmemorykit/omk-examples'
 license 'MIT'
 
