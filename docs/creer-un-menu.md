@@ -2411,7 +2411,7 @@ Chaque fonction du SDK, en Lua et en TypeScript. Elles ont les mêmes noms.
 | `removeRadialEntry(entryId)` | Retire ton entrée radiale. | `CallResult` | aucun |
 | `showPrompt(prompt, onComplete)` | Affiche une invite. | `CallResult` | `onComplete()`, à chaque fin de maintien |
 | `hidePrompt(promptId)` | Cache ton invite. | `CallResult` | aucun |
-| `version()` | Demande ses versions au kit. | `{ kit, contract }`, ou `nil` / `null` quand le kit ne répond pas. `contract` est la liste des versions du contrat que le kit connaît. | aucun |
+| `version()` | Demande ses versions au kit. | `{ kit, contract }`, ou `nil` / `null` quand le kit ne répond pas. `contract` liste les versions du contrat que le kit connaît ; en TypeScript, seulement celles que ce SDK connaît aussi (les versions inconnues sont écartées). | aucun |
 
 ### Sortes d'élément
 

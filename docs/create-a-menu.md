@@ -2411,7 +2411,7 @@ Every function of the SDK, in Lua and in TypeScript. They have the same names.
 | `removeRadialEntry(entryId)` | Removes your radial entry. | `CallResult` | none |
 | `showPrompt(prompt, onComplete)` | Shows a prompt. | `CallResult` | `onComplete()`, at each completion |
 | `hidePrompt(promptId)` | Hides your prompt. | `CallResult` | none |
-| `version()` | Asks the kit for its versions. | `{ kit, contract }`, or `nil` / `null` when the kit does not answer. `contract` is a list of the contract versions the kit knows. | none |
+| `version()` | Asks the kit for its versions. | `{ kit, contract }`, or `nil` / `null` when the kit does not answer. `contract` lists the contract versions the kit knows; in TypeScript, only those this SDK knows too (unknown versions are dropped). | none |
 
 ### Item kinds
 
