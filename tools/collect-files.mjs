@@ -2,7 +2,7 @@ import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 function refuseLink(path, isLink) {
-  if (isLink) throw new Error(`${path} : is a symbolic link, refused`)
+  if (isLink) throw new Error(`${path}: is a symbolic link, refused`)
 }
 
 export function collectFiles(root, prefix = '') {

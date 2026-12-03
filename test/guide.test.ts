@@ -4,8 +4,8 @@ import { codeBlocksOf, firstCellsOfSection, isExtractOf, isTrivialBlock, lineNat
 import { readSource } from './support/read-source'
 
 const GUIDES = [
-  { name: 'English guide', path: 'docs/create-a-menu.md', referenceHeading: 'Reference', otherGuide: 'creer-un-menu.md', radialHeading: '## Step 3:', listHeading: '## Step 4:' },
-  { name: 'French guide', path: 'docs/creer-un-menu.md', referenceHeading: 'Référence', otherGuide: 'create-a-menu.md', radialHeading: '## Étape 3 :', listHeading: '## Étape 4 :' },
+  { name: 'English guide', path: 'docs/create-a-menu.md', referenceHeading: 'Reference', otherGuide: 'creer-un-menu.md', radialHeading: '## Step 3:', listHeading: '## Step 4:', checkHeading: '## Step 9:', afterCheckHeading: '## Step 10:', checkReference: 'the end of step 2' },
+  { name: 'French guide', path: 'docs/creer-un-menu.md', referenceHeading: 'Référence', otherGuide: 'create-a-menu.md', radialHeading: '## Étape 3 :', listHeading: '## Étape 4 :', checkHeading: '## Étape 9 :', afterCheckHeading: '## Étape 10 :', checkReference: "la fin de l'étape 2" },
 ] as const
 
 const SHELL_LANGUAGE = 'sh'
@@ -51,7 +51,7 @@ describe('the list of functions the guide must cover', () => {
   })
 })
 
-describe.each(GUIDES)('$name', ({ path, referenceHeading, otherGuide, radialHeading, listHeading }) => {
+describe.each(GUIDES)('$name', ({ path, referenceHeading, otherGuide, radialHeading, listHeading, checkHeading, afterCheckHeading, checkReference }) => {
   const guide = readGuide(path)
   const names = firstCellsOfSection(guide, referenceHeading)
 
@@ -76,7 +76,10 @@ describe.each(GUIDES)('$name', ({ path, referenceHeading, otherGuide, radialHead
   it('gives the Lua syntax command once, and sends the end of step 9 back to it', () => {
     const occurrences = codeBlocksOf(guide).filter((block) => block.code.includes(LUA_SYNTAX_CHECK))
 
+    const step9 = guide.slice(positionOfHeading(guide, checkHeading), positionOfHeading(guide, afterCheckHeading))
+
     expect(occurrences).toHaveLength(1)
+    expect(step9).toContain(checkReference)
   })
 
   it('tells in step 3 how the radial entry comes back after a restart of the kit: with ensure', () => {
@@ -86,7 +89,9 @@ describe.each(GUIDES)('$name', ({ path, referenceHeading, otherGuide, radialHead
   })
 
   it('gives the address of the repository in a sentence of its own, not inside parentheses', () => {
-    const intro = guide.slice(0, guide.indexOf('\n## '))
+    const firstHeading = guide.indexOf('\n## ')
+    expect(firstHeading).toBeGreaterThan(0)
+    const intro = guide.slice(0, firstHeading)
 
     expect(intro).toContain(EXAMPLES_REPOSITORY)
     expect(intro).not.toMatch(/\([^)]*https:/)

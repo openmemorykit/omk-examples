@@ -34,8 +34,8 @@ export function bundleProblems(code, side) {
 function folderProblems(folder) {
   return Object.entries(FILE_BY_SIDE).flatMap(([side, file]) => {
     const path = join(folder, file)
-    if (!existsSync(path)) return [`${file} : absent`]
-    return bundleProblems(readFileSync(path, 'utf8'), side).map((problem) => `${file} : ${problem}`)
+    if (!existsSync(path)) return [`${file}: absent`]
+    return bundleProblems(readFileSync(path, 'utf8'), side).map((problem) => `${file}: ${problem}`)
   })
 }
 

@@ -5,7 +5,7 @@ import { isMainModule } from './main-module.mjs'
 import { collectDeliveredEntries, TYPESCRIPT } from './release.mjs'
 
 const LUA_FOLDER = 'omk_example_lua'
-const USAGE = 'usage : node tools/export-build.mjs <destination>'
+const USAGE = 'usage: node tools/export-build.mjs <destination>'
 const PARENT = '..'
 const PREVIOUS_SUFFIX = '.previous'
 
@@ -32,9 +32,9 @@ function checkDestination(root, destination, folders) {
   const target = resolve(destination)
   const realTarget = realPathOf(destination)
   const overlaps = isInside(realTarget, realPathOf(root)) || folders.some((folder) => isInside(realPathOf(join(root, folder)), realTarget))
-  if (overlaps) throw new Error(`destination ${target} : it cannot contain or be inside the delivered project`)
+  if (overlaps) throw new Error(`destination ${target}: it cannot contain or be inside the delivered project`)
   for (const linked of [target, ...folders.map((folder) => join(target, folder))]) {
-    if (isSymbolicLink(linked)) throw new Error(`destination ${target} : ${linked} is a symbolic link, refused`)
+    if (isSymbolicLink(linked)) throw new Error(`destination ${target}: ${linked} is a symbolic link, refused`)
   }
 }
 
