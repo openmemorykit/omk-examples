@@ -59,7 +59,7 @@ Pour le contrat complet, lis [la spécification](https://github.com/openmemoryki
 | 8 | `client/notes_notify.lua` | `client/notes-notify.ts` |
 | 9 | `client/notes_prompt.lua`, `client/main.lua` | `client/notes-prompt.ts`, `client/main.ts` |
 
-Les fichiers s'appellent entre eux : la ressource ne marche qu'une fois qu'ils existent tous, à la fin de l'étape 9. Crée les fichiers au fil de ta lecture, et démarre la ressource à la fin de l'étape 9. Vérifie chaque fichier dès que tu l'écris : la fin de l'étape 2 donne la commande. Les étapes 10 à 12 expliquent un comportement qui est déjà dans le code.
+Les fichiers s'appellent entre eux : la ressource ne marche qu'une fois qu'ils existent tous, à la fin de l'étape 9. Crée les fichiers au fil de ta lecture, et démarre la ressource à la fin de l'étape 9. Vérifie chaque fichier Lua dès que tu l'écris : la fin de l'étape 2 donne la commande. Les étapes 10 à 12 expliquent un comportement qui est déjà dans le code.
 
 ## Étape 1 : installer `omk_ui`
 
@@ -93,7 +93,7 @@ lua54 'yes'
 
 name 'omk_example_lua'
 description 'OMK example: a notes menu written in Lua with the omk_ui SDK'
-version '0.1.1'
+version '0.1.2'
 repository 'https://github.com/openmemorykit/omk-examples'
 license 'MIT'
 
@@ -217,7 +217,7 @@ Crée `package.json`. Les trois blocs ci-dessous sont des extraits du `package.j
 
 ```json
   "dependencies": {
-    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.3.2"
+    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.4.0"
   },
   "devDependencies": {
     "@citizenfx/client": "2.0.38781-1",
@@ -241,7 +241,7 @@ lua54 'yes'
 
 name 'omk_example_ts'
 description 'OMK example: a notes menu written in TypeScript with the omk_ui SDK'
-version '0.1.1'
+version '0.1.2'
 repository 'https://github.com/openmemorykit/omk-examples'
 license 'MIT'
 
@@ -439,7 +439,7 @@ La première commande installe, la deuxième installe depuis le fichier de verro
 
 ### Vérifier au fur et à mesure
 
-N'attends pas la fin de l'étape 9 pour lancer quelque chose : après chaque fichier écrit, lance la vérification de ton langage. En Lua, la vérification de syntaxe lit chaque fichier `.lua` du dossier, donc elle couvre les fichiers déjà écrits. Elle tourne dans Docker, en root dans le conteneur, parce qu'elle installe le paquet Lua ; elle ne fait que lire tes fichiers. Remplace `omk_example_lua` par le nom de ton dossier.
+N'attends pas la fin de l'étape 9 pour lancer quelque chose : après chaque fichier Lua écrit, lance la vérification de syntaxe. Elle lit chaque fichier `.lua` du dossier, donc elle couvre les fichiers déjà écrits. Elle tourne dans Docker, en root dans le conteneur, parce qu'elle installe le paquet Lua ; elle ne fait que lire tes fichiers. Remplace `omk_example_lua` par le nom de ton dossier.
 
 ```sh
 docker run --rm -v "$PWD":/w:ro -w /w node:22-alpine sh -c 'apk add --no-cache lua5.4 > /dev/null && find omk_example_lua -name "*.lua" -print0 | xargs -0 -n1 luac5.4 -p'
@@ -1877,10 +1877,9 @@ const list = createNotesList({
 addNotesRadialEntry(ui, () => void list.open())
 ```
 
-Vérifie la syntaxe des fichiers Lua, ou construis le projet TypeScript. La vérification Lua tourne dans Docker, en root dans le conteneur, parce qu'elle installe le paquet Lua ; elle ne fait que lire tes fichiers. Remplace `omk_example_lua` par le nom de ton dossier.
+Vérifie la syntaxe des fichiers Lua avec la commande de la fin de l'étape 2, ou construis le projet TypeScript :
 
 ```sh
-docker run --rm -v "$PWD":/w:ro -w /w node:22-alpine sh -c 'apk add --no-cache lua5.4 > /dev/null && find omk_example_lua -name "*.lua" -print0 | xargs -0 -n1 luac5.4 -p'
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/w -w /w node:22 sh -c 'npx -y npm@11.21.3 ci && npm run build'
 ```
 
@@ -2412,7 +2411,7 @@ Chaque fonction du SDK, en Lua et en TypeScript. Elles ont les mêmes noms.
 | `removeRadialEntry(entryId)` | Retire ton entrée radiale. | `CallResult` | aucun |
 | `showPrompt(prompt, onComplete)` | Affiche une invite. | `CallResult` | `onComplete()`, à chaque fin de maintien |
 | `hidePrompt(promptId)` | Cache ton invite. | `CallResult` | aucun |
-| `version()` | Demande ses versions au kit. | `{ kit, contract }`, ou `nil` / `null` quand le kit ne répond pas. `contract` est la liste des versions du contrat que le kit connaît. | aucun |
+| `version()` | Demande ses versions au kit. | `{ kit, contract }`, ou `nil` / `null` quand le kit ne répond pas. `contract` liste les versions du contrat que le kit connaît ; en TypeScript, seulement celles que ce SDK connaît aussi (les versions inconnues sont écartées). | aucun |
 
 ### Sortes d'élément
 

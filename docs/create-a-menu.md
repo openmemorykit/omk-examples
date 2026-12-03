@@ -59,7 +59,7 @@ About the text length: the kit counts text in UTF-16 units, as JavaScript does. 
 | 8 | `client/notes_notify.lua` | `client/notes-notify.ts` |
 | 9 | `client/notes_prompt.lua`, `client/main.lua` | `client/notes-prompt.ts`, `client/main.ts` |
 
-The files call each other, so the resource starts working only when all of them exist, at the end of step 9. Create the files as you read, and start the resource at the end of step 9. Check each file as soon as you write it: the end of step 2 gives the command. Steps 10 to 12 explain behaviour that is already in the code.
+The files call each other, so the resource starts working only when all of them exist, at the end of step 9. Create the files as you read, and start the resource at the end of step 9. Check each Lua file as soon as you write it: the end of step 2 gives the command. Steps 10 to 12 explain behaviour that is already in the code.
 
 ## Step 1: Install `omk_ui`
 
@@ -93,7 +93,7 @@ lua54 'yes'
 
 name 'omk_example_lua'
 description 'OMK example: a notes menu written in Lua with the omk_ui SDK'
-version '0.1.1'
+version '0.1.2'
 repository 'https://github.com/openmemorykit/omk-examples'
 license 'MIT'
 
@@ -217,7 +217,7 @@ Create `package.json`. The three blocks below are extracts of the example's `pac
 
 ```json
   "dependencies": {
-    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.3.2"
+    "@openmemorykit/ui": "github:openmemorykit/omk-ui-sdk#v0.4.0"
   },
   "devDependencies": {
     "@citizenfx/client": "2.0.38781-1",
@@ -241,7 +241,7 @@ lua54 'yes'
 
 name 'omk_example_ts'
 description 'OMK example: a notes menu written in TypeScript with the omk_ui SDK'
-version '0.1.1'
+version '0.1.2'
 repository 'https://github.com/openmemorykit/omk-examples'
 license 'MIT'
 
@@ -439,7 +439,7 @@ The first command installs, the second installs from the lock file and builds `o
 
 ### Check as you go
 
-Do not wait for the end of step 9 to run something: after each file you write, run the check of your language. In Lua, the syntax check reads every `.lua` file of the folder, so it covers the files written so far. It runs in Docker, as root inside the container, because it installs the Lua package; it only reads your files. Replace `omk_example_lua` with the name of your folder.
+Do not wait for the end of step 9 to run something: after each Lua file you write, run the syntax check. It reads every `.lua` file of the folder, so it covers the files written so far. It runs in Docker, as root inside the container, because it installs the Lua package; it only reads your files. Replace `omk_example_lua` with the name of your folder.
 
 ```sh
 docker run --rm -v "$PWD":/w:ro -w /w node:22-alpine sh -c 'apk add --no-cache lua5.4 > /dev/null && find omk_example_lua -name "*.lua" -print0 | xargs -0 -n1 luac5.4 -p'
@@ -1877,10 +1877,9 @@ const list = createNotesList({
 addNotesRadialEntry(ui, () => void list.open())
 ```
 
-Check the syntax of the Lua files, or build the TypeScript project. The Lua check runs in Docker, as root inside the container, because it installs the Lua package; it only reads your files. Replace `omk_example_lua` with the name of your folder.
+Check the syntax of the Lua files with the command at the end of step 2, or build the TypeScript project:
 
 ```sh
-docker run --rm -v "$PWD":/w:ro -w /w node:22-alpine sh -c 'apk add --no-cache lua5.4 > /dev/null && find omk_example_lua -name "*.lua" -print0 | xargs -0 -n1 luac5.4 -p'
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/w -w /w node:22 sh -c 'npx -y npm@11.21.3 ci && npm run build'
 ```
 
@@ -2412,7 +2411,7 @@ Every function of the SDK, in Lua and in TypeScript. They have the same names.
 | `removeRadialEntry(entryId)` | Removes your radial entry. | `CallResult` | none |
 | `showPrompt(prompt, onComplete)` | Shows a prompt. | `CallResult` | `onComplete()`, at each completion |
 | `hidePrompt(promptId)` | Hides your prompt. | `CallResult` | none |
-| `version()` | Asks the kit for its versions. | `{ kit, contract }`, or `nil` / `null` when the kit does not answer. `contract` is a list of the contract versions the kit knows. | none |
+| `version()` | Asks the kit for its versions. | `{ kit, contract }`, or `nil` / `null` when the kit does not answer. `contract` lists the contract versions the kit knows; in TypeScript, only those this SDK knows too (unknown versions are dropped). | none |
 
 ### Item kinds
 

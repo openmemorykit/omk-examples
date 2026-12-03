@@ -4,7 +4,7 @@ Example resources for `omk_ui`, the NUI kit of OMK, an open source FiveM suite w
 
 ## Status
 
-Version 0.1.1. Both examples cover the whole kit API: a radial entry, a list with pages, a sub-menu, a form with rules and a server that checks again, a confirmation, notifications and a "Hold [E]" prompt. They are tested with the fake kits of `test/support/`. To see a real resource built the same way, read [`omk_access`](https://github.com/openmemorykit/omk_access), OMK's whitelist and queue resource.
+Version 0.1.2. Both examples cover the whole kit API: a radial entry, a list with pages, a sub-menu, a form with rules and a server that checks again, a confirmation, notifications and a "Hold [E]" prompt. They are tested with the fake kits of `test/support/`. To see a real resource built the same way, read [`omk_access`](https://github.com/openmemorykit/omk_access), OMK's whitelist and queue resource.
 
 ## The guide
 
@@ -58,7 +58,7 @@ Build the TypeScript example with `npm run build` (in the same Docker command), 
 
 ## Dependencies on other OMK repositories
 
-- `omk-ui-sdk`, pinned to the `v0.3.2` tag (`@openmemorykit/ui`).
+- `omk-ui-sdk`, pinned to the `v0.4.0` tag (`@openmemorykit/ui`).
 - `omk_ui` at run time, version 0.4.0 or later (the first one that ships the Lua SDK).
 
 ## License
@@ -73,7 +73,7 @@ Ressources d'exemple pour `omk_ui`, le kit NUI d'OMK, une suite FiveM open sourc
 
 ## État
 
-Version 0.1.1. Les deux exemples couvrent toute l'API du kit : une entrée radiale, une liste avec des pages, un sous-menu, un formulaire avec des règles et un serveur qui revérifie, une confirmation, des notifications et une invite « Maintenir [E] ». Ils sont testés avec les faux kits de `test/support/`. Pour voir une vraie ressource construite de la même façon, lis [`omk_access`](https://github.com/openmemorykit/omk_access), la ressource de liste blanche et de file d'OMK.
+Version 0.1.2. Les deux exemples couvrent toute l'API du kit : une entrée radiale, une liste avec des pages, un sous-menu, un formulaire avec des règles et un serveur qui revérifie, une confirmation, des notifications et une invite « Maintenir [E] ». Ils sont testés avec les faux kits de `test/support/`. Pour voir une vraie ressource construite de la même façon, lis [`omk_access`](https://github.com/openmemorykit/omk_access), la ressource de liste blanche et de file d'OMK.
 
 ## Le guide
 
@@ -127,7 +127,7 @@ Construis l'exemple TypeScript avec `npm run build` (dans la même commande Dock
 
 ## Dépendances vers les autres dépôts OMK
 
-- `omk-ui-sdk`, figé sur l'étiquette `v0.3.2` (`@openmemorykit/ui`).
+- `omk-ui-sdk`, figé sur l'étiquette `v0.4.0` (`@openmemorykit/ui`).
 - `omk_ui` à l'exécution, en version 0.4.0 ou plus récente (la première qui livre le SDK Lua).
 
 ## Licence

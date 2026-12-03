@@ -5,7 +5,7 @@ import { isMainModule } from './main-module.mjs'
 import { collectDeliveredEntries, TYPESCRIPT } from './release.mjs'
 
 const LUA_FOLDER = 'omk_example_lua'
-const USAGE = 'usage : node tools/export-build.mjs <destination>'
+const USAGE = 'usage: node tools/export-build.mjs <destination>'
 const PARENT = '..'
 const PREVIOUS_SUFFIX = '.previous'
 
@@ -32,9 +32,9 @@ function checkDestination(root, destination, folders) {
   const target = resolve(destination)
   const realTarget = realPathOf(destination)
   const overlaps = isInside(realTarget, realPathOf(root)) || folders.some((folder) => isInside(realPathOf(join(root, folder)), realTarget))
-  if (overlaps) throw new Error(`destination ${target} : elle ne peut pas contenir ni se trouver dans le projet livré`)
+  if (overlaps) throw new Error(`destination ${target}: it cannot contain or be inside the delivered project`)
   for (const linked of [target, ...folders.map((folder) => join(target, folder))]) {
-    if (isSymbolicLink(linked)) throw new Error(`destination ${target} : ${linked} est un lien symbolique, refusé`)
+    if (isSymbolicLink(linked)) throw new Error(`destination ${target}: ${linked} is a symbolic link, refused`)
   }
 }
 
@@ -91,12 +91,12 @@ export function exportBuild(root, destination) {
 function main() {
   const destination = process.argv[2]
   if (destination === undefined || process.argv.length > 3) {
-    console.error(`destination absente. ${USAGE}`)
+    console.error(`destination missing. ${USAGE}`)
     process.exit(1)
   }
   try {
     const files = exportBuild('.', destination)
-    console.log(`${files.length} fichiers exportés dans ${resolve(destination)}`)
+    console.log(`${files.length} files exported to ${resolve(destination)}`)
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error))
     process.exit(1)
