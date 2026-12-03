@@ -75,8 +75,7 @@ describe('tools/bundle-guard: the dist folder', () => {
   it('exits 1 and names the script and the problem on a bad dist', () => {
     const run = runGuard(distOf(wrapped('require("x");'), wrapped('1;')))
     expect(run.status).toBe(1)
-    expect(run.stderr).toContain('client.js')
-    expect(run.stderr).toContain('require()')
+    expect(run.stderr).toContain('client.js: require()')
   })
 
   it('exits 1 when a script is missing', () => {
@@ -84,6 +83,6 @@ describe('tools/bundle-guard: the dist folder', () => {
     writeFileSync(join(folder, 'client.js'), wrapped('1;'))
     const run = runGuard(folder)
     expect(run.status).toBe(1)
-    expect(run.stderr).toContain('server.js')
+    expect(run.stderr).toContain('server.js: absent')
   })
 })
