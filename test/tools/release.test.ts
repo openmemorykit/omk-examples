@@ -93,7 +93,7 @@ describe('tools/release: one archive per resource', () => {
     })
 
     it.each(delivered)('refuses a delivered folder without %s', (path) => {
-      expect(() => buildArchive(project({ missing: path }), resource)).toThrow(`${folder}/${path} missing : run npm run build`)
+      expect(() => buildArchive(project({ missing: path }), resource)).toThrow(`${folder}/${path} missing: run npm run build`)
     })
 
     it('delivers every file the real manifest names', () => {
@@ -115,7 +115,7 @@ describe('tools/release: the command line', () => {
     const root = project()
     const run = spawnSync('node', [script], { cwd: root, encoding: 'utf8' })
     expect(run.status).toBe(0)
-    expect(run.stdout).toMatch(/release\/omk_example_ts-0\.1\.0\.zip : \d+ bytes/)
+    expect(run.stdout).toMatch(/release\/omk_example_ts-0\.1\.0\.zip: \d+ bytes/)
     expect(names(readFileSync(join(root, 'release', 'omk_example_ts-0.1.0.zip')))).toContain('omk_example_ts/dist/client.js')
     expect(names(readFileSync(join(root, 'release', 'omk_example_lua-0.1.0.zip')))).toContain('omk_example_lua/client/main.lua')
   })
@@ -144,7 +144,7 @@ describe('tools/release: the files the manifest names', () => {
 
     it('refuses a file the manifest names that exists on disk but that the archive would not carry', () => {
       const manifest = `${VERSION_LINE}client_scripts { 'lib/client.js' }\n`
-      expect(() => buildArchive(project({ manifest, onDisk: ['lib/client.js'] }), resource)).toThrow('named by the manifest (lib/client.js), missing from the archive : run npm run build or add it to `delivered` in tools/release.mjs')
+      expect(() => buildArchive(project({ manifest, onDisk: ['lib/client.js'] }), resource)).toThrow('named by the manifest (lib/client.js), missing from the archive: run npm run build or add it to `delivered` in tools/release.mjs')
     })
 
     it('refuses a pattern of the manifest that matches a file the archive would not carry', () => {
